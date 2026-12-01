@@ -1,7 +1,7 @@
 {
-  "name": "JSON View — Online JSON Editor & Compare",
-  "short_name": "JSON View",
-  "description": "Client-side JSON editor with formatting, tree view, JSONPath query, and side-by-side diff comparison.",
+  "name": "DevTools — All-in-One Developer Toolkit",
+  "short_name": "DevTools",
+  "description": "Privacy-first client-side developer utilities: JSON View & Diff, JWT Debugger, Base64 File & Image Codec, UUID & File Checksum, and API Tester.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#020617",

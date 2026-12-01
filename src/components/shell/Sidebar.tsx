@@ -41,17 +41,22 @@ function SidebarToolItem({
           : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/80 dark:hover:text-slate-100'
       }`}
     >
-      <button
-        type="button"
-        onClick={onSelect}
+      <a
+        href={`/tools/${tool.id}`}
+        onClick={(e) => {
+          if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+            e.preventDefault();
+            onSelect();
+          }
+        }}
         title={collapsed ? tool.name : undefined}
-        className={`flex flex-1 items-center gap-2.5 px-2.5 py-1.5 text-left text-xs font-medium min-w-0 cursor-pointer ${
+        className={`flex flex-1 items-center gap-2.5 px-2.5 py-1.5 text-left text-xs font-medium min-w-0 ${
           collapsed ? 'justify-center px-0' : ''
         }`}
       >
         <Icon className="h-4 w-4 shrink-0" />
         {!collapsed && <span className="truncate">{tool.shortName ?? tool.name}</span>}
-      </button>
+      </a>
 
       {!collapsed && (
         <button
@@ -118,11 +123,16 @@ function SidebarContent({
       <div className="flex-1 overflow-y-auto px-2 py-3 space-y-4">
         {/* Dashboard Link */}
         <div>
-          <button
-            type="button"
-            onClick={handleSelectHome}
+          <a
+            href="/"
+            onClick={(e) => {
+              if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                e.preventDefault();
+                handleSelectHome();
+              }
+            }}
             title={collapsed ? 'All Tools' : undefined}
-            className={`flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+            className={`flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors ${
               collapsed ? 'justify-center px-0' : ''
             } ${
               isHome
@@ -132,7 +142,7 @@ function SidebarContent({
           >
             <Home className="h-4 w-4 shrink-0" />
             {!collapsed && <span>All Tools ({TOOLS.length})</span>}
-          </button>
+          </a>
         </div>
 
         {/* Favorites */}

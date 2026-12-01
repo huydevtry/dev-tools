@@ -25,25 +25,14 @@ function ToolCard({
   const Icon = tool.icon;
 
   return (
-    <div
-      onClick={onOpen}
-      role="button"
-      tabIndex={0}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          onOpen();
-        }
-      }}
-      className="group relative flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 text-left transition-all hover:border-emerald-500/50 hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:hover:border-emerald-500/40 cursor-pointer"
-    >
+    <article className="group relative flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 text-left transition-all hover:border-emerald-500/50 hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:hover:border-emerald-500/40">
       <div>
         <div className="mb-3 flex items-start justify-between gap-2">
           <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
             <Icon className="h-4.5 w-4.5" />
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="relative z-10 flex items-center gap-1.5">
             {tool.badge && (
               <span className="rounded-full bg-sky-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-sky-600 dark:text-sky-400">
                 {tool.badge}
@@ -68,7 +57,18 @@ function ToolCard({
         </div>
 
         <h3 className="text-sm font-semibold text-slate-900 group-hover:text-emerald-600 dark:text-slate-100 dark:group-hover:text-emerald-400">
-          {tool.name}
+          <a
+            href={`/tools/${tool.id}`}
+            onClick={(e) => {
+              if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                e.preventDefault();
+                onOpen();
+              }
+            }}
+            className="outline-none after:absolute after:inset-0 focus-visible:underline"
+          >
+            {tool.name}
+          </a>
         </h3>
         <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
           {tool.description}
@@ -79,14 +79,17 @@ function ToolCard({
         <span>Open tool</span>
         <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
       </div>
-    </div>
+    </article>
   );
 }
 
 export function DashboardPage() {
   const { navigateToTool } = useRouter();
   const { favoriteIds, isFavorite, toggleFavorite, recentIds } = useWorkspace();
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(() => {
+    if (typeof window === 'undefined') return '';
+    return new URLSearchParams(window.location.search).get('q') ?? '';
+  });
 
   const filteredTools = useMemo(() => searchTools(query), [query]);
 
@@ -236,6 +239,31 @@ export function DashboardPage() {
             })}
           </>
         )}
+
+        <footer className="border-t border-slate-200 pt-6 pb-2 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p>
+              <strong>DevTools</strong> — Privacy-first developer utilities running locally in your browser.
+            </p>
+            <nav aria-label="Footer tool links" className="flex flex-wrap items-center gap-3">
+              {TOOLS.map((tool) => (
+                <a
+                  key={`footer-${tool.id}`}
+                  href={`/tools/${tool.id}`}
+                  onClick={(e) => {
+                    if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                      e.preventDefault();
+                      navigateToTool(tool.id);
+                    }
+                  }}
+                  className="hover:text-emerald-600 dark:hover:text-emerald-400"
+                >
+                  {tool.shortName ?? tool.name}
+                </a>
+              ))}
+            </nav>
+          </div>
+        </footer>
       </div>
     </div>
   );

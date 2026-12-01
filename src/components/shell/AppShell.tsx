@@ -2,6 +2,7 @@ import { Suspense, useEffect } from 'react';
 import { Loader2 } from 'lucide-react';
 import { useWorkspace } from '../../core/context/WorkspaceContext';
 import { useRouter } from '../../core/router';
+import { useSeoMeta } from '../../core/seo/useSeoMeta';
 import { getToolById } from '../../tools/registry';
 import { CommandPalette } from './CommandPalette';
 import { DashboardPage } from './DashboardPage';
@@ -46,16 +47,13 @@ export function AppShell() {
 
   const activeTool = route.view === 'tool' ? getToolById(route.toolId) : undefined;
 
+  useSeoMeta(route, Boolean(activeTool));
+
   useEffect(() => {
     if (activeTool) {
-      document.title = `${activeTool.name} — DevTools`;
       recordRecentTool(activeTool.id);
-    } else if (route.view === 'dashboard') {
-      document.title = 'DevTools — All-in-One Developer Toolkit';
-    } else {
-      document.title = 'Not Found — DevTools';
     }
-  }, [activeTool, route.view, recordRecentTool]);
+  }, [activeTool, recordRecentTool]);
 
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100">

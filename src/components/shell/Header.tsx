@@ -30,10 +30,15 @@ export function Header() {
           <Menu className="h-4 w-4" />
         </button>
 
-        <button
-          type="button"
-          onClick={() => navigateHome()}
-          className="flex items-center gap-2 rounded-md px-1 py-0.5 text-left hover:bg-slate-100 dark:hover:bg-slate-800/70 cursor-pointer"
+        <a
+          href="/"
+          onClick={(e) => {
+            if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+              e.preventDefault();
+              navigateHome();
+            }
+          }}
+          className="flex items-center gap-2 rounded-md px-1 py-0.5 text-left hover:bg-slate-100 dark:hover:bg-slate-800/70"
         >
           <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
             <Terminal className="h-4 w-4" />
@@ -41,7 +46,7 @@ export function Header() {
           <span className="text-sm font-bold tracking-tight text-slate-900 dark:text-slate-100">
             DevTools
           </span>
-        </button>
+        </a>
 
         {activeTool ? (
           <div className="hidden items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 sm:flex min-w-0">

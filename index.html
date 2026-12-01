@@ -3,38 +3,47 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>DevTools — All-in-One Developer Toolkit</title>
+    <title>DevTools — Free Online Developer Toolkit (JSON, JWT, Base64, Hash, API Tester)</title>
     <meta
       name="description"
-      content="Free client-side online JSON editor with dual-pane diff comparison, formatting, syntax validation, interactive tree view, live filtering, and JSONPath querying. Runs 100% in your browser."
+      content="Fast, privacy-first online developer utilities running locally in your browser: JSON Viewer &amp; Diff Compare, JWT Encoder/Decoder, Base64 &amp; Image Codec, UUID &amp; File Hash Checksum, and HTTP API Tester."
     />
     <meta
       name="keywords"
-      content="json editor, json formatter, json viewer, json tree view, json compare, json diff, jsonpath query, json validator, online json tool"
+      content="developer tools online, json viewer, json diff, jwt decoder, jwt encoder, base64 image converter, file checksum md5 sha256, api tester, uuid generator"
     />
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
     <link rel="canonical" href="https://dev.ndh.id.vn/" />
     <meta name="theme-color" content="#0f172a" />
-    <meta name="application-name" content="JSON View" />
+    <meta name="application-name" content="DevTools" />
 
     <!-- Open Graph (Facebook, LinkedIn, Discord, Telegram) -->
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://dev.ndh.id.vn/" />
-    <meta property="og:site_name" content="JSON View" />
-    <meta property="og:title" content="JSON View — Online JSON Editor, Tree Viewer &amp; Diff Compare" />
+    <meta property="og:site_name" content="DevTools" />
+    <meta
+      property="og:title"
+      content="DevTools — Free Online Developer Toolkit (JSON, JWT, Base64, Hash, API Tester)"
+    />
     <meta
       property="og:description"
-      content="Format, validate, edit, query with JSONPath, explore as an interactive tree, and compare two JSON documents side-by-side in your browser."
+      content="Format &amp; diff JSON, debug JWTs, convert files &amp; images to Base64, verify MD5/SHA-256 file checksums, and test REST APIs online."
     />
     <meta property="og:image" content="https://dev.ndh.id.vn/og-image.svg" />
-    <meta property="og:image:alt" content="JSON View dual-pane JSON editor, tree viewer, and diff compare tool" />
+    <meta
+      property="og:image:alt"
+      content="DevTools developer suite with JSON View, JWT Debugger, API Tester, Base64 File Codec, and UUID &amp; Hash Generator"
+    />
 
     <!-- Twitter / X Card -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="JSON View — Online JSON Editor, Tree Viewer &amp; Diff Compare" />
+    <meta
+      name="twitter:title"
+      content="DevTools — Free Online Developer Toolkit (JSON, JWT, Base64, Hash, API Tester)"
+    />
     <meta
       name="twitter:description"
-      content="Format, validate, edit, query with JSONPath, explore as an interactive tree, and compare two JSON documents side-by-side."
+      content="Format &amp; diff JSON, debug JWTs, convert files &amp; images to Base64, verify MD5/SHA-256 file checksums, and test REST APIs online."
     />
     <meta name="twitter:image" content="https://dev.ndh.id.vn/og-image.svg" />
 
@@ -49,31 +58,85 @@
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "WebApplication",
-        "name": "JSON View",
-        "url": "https://dev.ndh.id.vn/",
-        "description": "Free client-side online JSON editor with dual-pane diff comparison, formatting, syntax validation, interactive tree view, live filtering, and JSONPath querying.",
-        "applicationCategory": "DeveloperApplication",
-        "operatingSystem": "Any",
-        "browserRequirements": "Requires JavaScript",
-        "offers": {
-          "@type": "Offer",
-          "price": "0",
-          "priceCurrency": "USD"
-        },
-        "featureList": [
-          "JSON Formatter & Beautifier",
-          "JSON Minifier & Key Sorter",
-          "Interactive Tree View with Inline Editing",
-          "Live Tree Search & Type Filter",
-          "JSONPath Query Evaluator",
-          "Dual-Pane Side-by-Side JSON Diff Compare"
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "name": "DevTools",
+            "url": "https://dev.ndh.id.vn/",
+            "potentialAction": {
+              "@type": "SearchAction",
+              "target": "https://dev.ndh.id.vn/?q={search_term_string}",
+              "query-input": "required name=search_term_string"
+            }
+          },
+          {
+            "@type": "WebApplication",
+            "name": "DevTools",
+            "url": "https://dev.ndh.id.vn/",
+            "description": "All-in-one privacy-first developer toolkit with JSON View & Compare, Base64 File/Image Codec, UUID & File Hash Checksum, API Tester, and JWT Encoder/Decoder.",
+            "applicationCategory": "DeveloperApplication",
+            "operatingSystem": "Any",
+            "browserRequirements": "Requires JavaScript",
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            }
+          },
+          {
+            "@type": "ItemList",
+            "itemListElement": [
+              {
+                "@type": "ListItem",
+                "position": 1,
+                "name": "JSON View & Compare",
+                "url": "https://dev.ndh.id.vn/tools/json-view"
+              },
+              {
+                "@type": "ListItem",
+                "position": 2,
+                "name": "Base64 & URL Codec",
+                "url": "https://dev.ndh.id.vn/tools/base64-url"
+              },
+              {
+                "@type": "ListItem",
+                "position": 3,
+                "name": "UUID & Hash Generator",
+                "url": "https://dev.ndh.id.vn/tools/uuid-hash"
+              },
+              {
+                "@type": "ListItem",
+                "position": 4,
+                "name": "API Tester",
+                "url": "https://dev.ndh.id.vn/tools/api-tester"
+              },
+              {
+                "@type": "ListItem",
+                "position": 5,
+                "name": "JWT Encoder & Decoder",
+                "url": "https://dev.ndh.id.vn/tools/jwt-debugger"
+              }
+            ]
+          }
         ]
       }
     </script>
   </head>
   <body class="bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased selection:bg-sky-200 selection:text-slate-950 dark:selection:bg-sky-500/40 dark:selection:text-white">
     <div id="root"></div>
+    <noscript>
+      <main style="max-width:720px;margin:48px auto;padding:0 16px;font-family:system-ui,sans-serif">
+        <h1>DevTools — All-in-One Developer Toolkit</h1>
+        <p>Fast, privacy-first developer tools running in your browser. Enable JavaScript to launch the interactive workspace:</p>
+        <ul>
+          <li><a href="/tools/json-view">JSON View &amp; Compare</a> — Dual-pane JSON formatter, tree viewer, JSONPath &amp; diff</li>
+          <li><a href="/tools/base64-url">Base64 &amp; URL Codec</a> — UTF-8 text, URL, and File / Image Base64 encoder &amp; decoder</li>
+          <li><a href="/tools/uuid-hash">UUID &amp; Hash Generator</a> — Bulk UUID v4 and MD5 / SHA-1 / SHA-256 / SHA-384 / SHA-512 checksums</li>
+          <li><a href="/tools/api-tester">API Tester</a> — HTTP / REST request debugger with cURL import</li>
+          <li><a href="/tools/jwt-debugger">JWT Encoder &amp; Decoder</a> — HS256 / RS256 / PS256 / ES256 token signer &amp; verifier</li>
+        </ul>
+      </main>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -18,9 +18,9 @@ export function ToolHeader({ icon: Icon, title, description, actions }: ToolHead
           </div>
         )}
         <div className="min-w-0">
-          <h2 className="truncate text-sm font-semibold text-slate-900 dark:text-slate-100">
+          <h1 className="truncate text-sm font-semibold text-slate-900 dark:text-slate-100">
             {title}
-          </h2>
+          </h1>
           {description && (
             <p className="truncate text-xs text-slate-500 dark:text-slate-400">
               {description}

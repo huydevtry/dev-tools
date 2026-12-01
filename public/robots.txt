@@ -1,4 +1,6 @@
 User-agent: *
 Allow: /
+Disallow: /api/
+Disallow: /s/
 
 Sitemap: https://dev.ndh.id.vn/sitemap.xml

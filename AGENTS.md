@@ -22,6 +22,7 @@ src/
 │   │   ├── ThemeContext.tsx   # useTheme() -> { theme, setTheme, toggleTheme }
 │   │   └── WorkspaceContext.tsx # Favorites, recent tools, sidebar & command palette state
 │   ├── hooks/                 # useLocalStorage, useClipboard, useKeyboardShortcut
+│   ├── seo/                   # Centralized SEO metadata, JSON-LD & client head sync
 │   └── router.tsx             # History API router (/, /tools/:toolId, /s/:shareId)
 ├── components/
 │   ├── ui/                    # Shared UI primitives (ToolHeader, CopyButton)
@@ -30,8 +31,10 @@ src/
     ├── registry.ts            # Central tool registry & categories
     ├── _template/index.tsx    # Starter boilerplate for new tools
     ├── json-view/             # Dual-pane JSON editor, tree, query, diff, /s/:id share
-    ├── base64-url/            # Base64 / Base64URL / URL codec
-    └── uuid-hash/             # UUID v4 & Web Crypto hash generator
+    ├── base64-url/            # Base64 / Base64URL / URL & File/Image codec
+    ├── uuid-hash/             # UUID v4 & Text/File MD5 + Web Crypto hash generator
+    ├── api-tester/            # Serverless proxy REST API tester & cURL importer
+    └── jwt-debugger/          # Client-side JWT encoder, decoder & signature verifier
 ```
 
 ---
@@ -68,10 +71,19 @@ src/
    - Always style for both light and dark themes using Tailwind classes (e.g., `bg-white dark:bg-slate-900`, `border-slate-200 dark:border-slate-800`, `text-slate-900 dark:text-slate-100`).
 10. **Error Handling**: Never crash on invalid user input (malformed JSON, invalid Base64, bad Regex, etc.). Catch errors gracefully and display clear inline error messages.
 
+### SEO & Semantic HTML
+11. **Per-Tool SEO Metadata**: Every tool registered in `src/tools/registry.ts` MUST have a corresponding entry in `TOOL_SEO_ENTRIES` inside `src/core/seo/metadata.ts` (`title`, `description`, `keywords`, `features`).
+    - `vite.config.ts` (`seoPrerenderPlugin`) reads `TOOL_SEO_ENTRIES` at build time to emit static `dist/tools/<tool-id>.html` files (with per-tool `<title>`, `<meta name="description">`, `<link rel="canonical">`, Open Graph / Twitter tags, JSON-LD `WebApplication` + `BreadcrumbList`, and `<noscript>` fallback) plus `dist/sitemap.xml`.
+    - `src/core/seo/useSeoMeta.ts` keeps `<head>` synchronized during SPA navigation and enforces `noindex, nofollow` on `/s/:shareId` and `not-found` routes.
+    - Keep `public/robots.txt` disallowing `/api/` and `/s/`, and keep `index.html`, `public/manifest.webmanifest`, and `public/og-image.svg` aligned when major tools are added.
+12. **Crawlable Links & Heading Hierarchy**:
+    - Use semantic `<a href="/tools/<tool-id>">` links for route navigation (avoid `<div role="button">` for page navigation), while preserving modifier-key new-tab behavior.
+    - Keep one `<h1>` per page (`<ToolHeader />` renders `<h1>` for tool views; `DashboardPage` renders `<h1>` for `/`).
+
 ### Quality & Verification
-11. **Pure Logic + Unit Tests**: Extract non-trivial parsing, encoding, formatting, or diffing logic into pure functions under `src/tools/<tool-id>/utils/` and write Vitest unit tests in `__tests__/`.
-12. **Mandatory Checks**: Before finishing any change, run:
-    - `npm test` (all Vitest suites must pass)
+13. **Pure Logic + Unit Tests**: Extract non-trivial parsing, encoding, formatting, or diffing logic into pure functions under `src/tools/<tool-id>/utils/` and write Vitest unit tests in `__tests__/`.
+14. **Mandatory Checks**: Before finishing any change, run:
+    - `npm test` (all Vitest suites, including `src/core/seo/__tests__/metadata.test.ts`, must pass)
     - `npm run build` (`tsc -b && vite build` must pass with zero TypeScript or bundler errors)
 
 ---
@@ -139,6 +151,20 @@ Once registered, the tool automatically appears in:
 - Command Palette (`⌘K` / `Ctrl+K`)
 - Client route `/tools/<tool-id>` with automatic `document.title` updates
 
-### Step 4: Add Unit Tests & Verify
+### Step 4: Add SEO Metadata (`src/core/seo/metadata.ts`)
+Add a matching entry to `TOOL_SEO_ENTRIES` so build-time prerendering, `sitemap.xml`, social cards, JSON-LD, and SPA navigation stay in sync:
+
+```ts
+'my-new-tool': {
+  id: 'my-new-tool',
+  name: 'My New Tool',
+  title: 'My New Tool — Concise SEO Title | DevTools',
+  description: 'Clear 140–160 character summary for search engines and social previews.',
+  keywords: ['keyword1', 'keyword2', 'keyword3', 'keyword4'],
+  features: ['Feature 1', 'Feature 2'],
+},
+```
+
+### Step 5: Add Unit Tests & Verify
 1. Add unit tests for pure utility functions in `src/tools/<tool-id>/utils/__tests__/*.test.ts`.
-2. Run `npm test && npm run build` and confirm all tests pass and Vite emits a separate lazy chunk for the new tool.
+2. Run `npm test && npm run build` and confirm all tests (including `src/core/seo/__tests__/metadata.test.ts`) pass, Vite emits a separate lazy chunk for the new tool, and `dist/tools/<tool-id>.html` + `dist/sitemap.xml` are generated.

@@ -1,5 +1,5 @@
 import { lazy } from 'react';
-import { Binary, Braces, Fingerprint, Send } from 'lucide-react';
+import { Binary, Braces, Fingerprint, KeyRound, Send } from 'lucide-react';
 import type {
   ToolCategoryId,
   ToolCategoryMeta,
@@ -52,9 +52,9 @@ export const TOOLS: ToolDefinition[] = [
     name: 'Base64 & URL Codec',
     shortName: 'Base64 / URL',
     description:
-      'UTF-8 safe Base64, Base64URL, and URL component encoder & decoder with instant swap.',
+      'UTF-8 safe Base64, Base64URL, URL, and File / Image encoder & decoder with image preview.',
     category: 'encoding',
-    keywords: ['base64', 'base64url', 'url', 'encode', 'decode', 'utf8', 'percent'],
+    keywords: ['base64', 'base64url', 'url', 'encode', 'decode', 'utf8', 'percent', 'file', 'image', 'data-uri'],
     icon: Binary,
     badge: 'new',
     component: lazy(() => import('./base64-url')),
@@ -64,9 +64,9 @@ export const TOOLS: ToolDefinition[] = [
     name: 'UUID & Hash Generator',
     shortName: 'UUID & Hash',
     description:
-      'Generate bulk v4 UUIDs and compute SHA-1, SHA-256, SHA-384, and SHA-512 hashes locally.',
+      'Generate bulk v4 UUIDs and compute MD5, SHA-1, SHA-256, SHA-384, and SHA-512 checksums for text and files.',
     category: 'generators',
-    keywords: ['uuid', 'guid', 'hash', 'sha256', 'sha512', 'sha1', 'crypto', 'digest'],
+    keywords: ['uuid', 'guid', 'hash', 'md5', 'sha256', 'sha512', 'sha1', 'crypto', 'digest', 'file', 'checksum'],
     icon: Fingerprint,
     badge: 'new',
     component: lazy(() => import('./uuid-hash')),
@@ -82,6 +82,18 @@ export const TOOLS: ToolDefinition[] = [
     icon: Send,
     badge: 'new',
     component: lazy(() => import('./api-tester')),
+  },
+  {
+    id: 'jwt-debugger',
+    name: 'JWT Encoder & Decoder',
+    shortName: 'JWT Debugger',
+    description:
+      'Decode, verify, and sign JSON Web Tokens with HS256-512, RS256-512, PS256-512, and ES256-512.',
+    category: 'web',
+    keywords: ['jwt', 'json web token', 'jws', 'decode', 'encode', 'verify', 'hs256', 'rs256', 'es256', 'bearer'],
+    icon: KeyRound,
+    badge: 'new',
+    component: lazy(() => import('./jwt-debugger')),
   },
 ];
 
