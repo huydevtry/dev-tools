@@ -1,8 +1,11 @@
 # JSON View — Web JSON Editor
 
-A fast, 100% client-side JSON editor built with React, TypeScript, Vite, Tailwind CSS, and CodeMirror 6. Designed for zero-backend deployment on **Cloudflare Pages (Free Tier)**.
+A fast, 100% client-side dual-pane JSON editor built with React, TypeScript, Vite, Tailwind CSS, and CodeMirror 6. Designed for zero-backend deployment on **Cloudflare (Free Tier)**.
+
+**Live Demo:** https://dev.ndh.id.vn
 
 ## Features
+- **Dual-Pane Workspace & Compare**: Work with two independent JSON documents side-by-side, copy/swap between panes, and highlight structural differences (`Added`, `Removed`, `Modified`).
 - **Format & Transform**: Beautify (2 spaces, 4 spaces, tab), Minify, Sort Keys (recursive A-Z), Escape/Unescape JSON strings.
 - **Code Editor**: Syntax highlighting, inline JSON linting with line/column error reporting, code folding, bracket matching, search/replace, and drag-and-drop `.json` file import.
 - **Interactive Tree View**: Expand/Collapse all, double-click to edit values or rename keys, add/delete nodes with two-way sync to the code editor, and one-click Copy JSONPath.
