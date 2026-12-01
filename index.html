@@ -3,18 +3,76 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>JSON View — Format, Edit, Query & Tree Explorer</title>
+    <title>JSON View — Online JSON Editor, Formatter, Tree Viewer, Query &amp; Diff Compare</title>
     <meta
       name="description"
-      content="Fast client-side JSON editor with formatting, syntax validation, interactive tree view, live filtering, and JSONPath querying."
+      content="Free client-side online JSON editor with dual-pane diff comparison, formatting, syntax validation, interactive tree view, live filtering, and JSONPath querying. Runs 100% in your browser."
     />
+    <meta
+      name="keywords"
+      content="json editor, json formatter, json viewer, json tree view, json compare, json diff, jsonpath query, json validator, online json tool"
+    />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <link rel="canonical" href="https://dev.ndh.id.vn/" />
+    <meta name="theme-color" content="#0f172a" />
+    <meta name="application-name" content="JSON View" />
+
+    <!-- Open Graph (Facebook, LinkedIn, Discord, Telegram) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://dev.ndh.id.vn/" />
+    <meta property="og:site_name" content="JSON View" />
+    <meta property="og:title" content="JSON View — Online JSON Editor, Tree Viewer &amp; Diff Compare" />
+    <meta
+      property="og:description"
+      content="Format, validate, edit, query with JSONPath, explore as an interactive tree, and compare two JSON documents side-by-side in your browser."
+    />
+    <meta property="og:image" content="https://dev.ndh.id.vn/og-image.svg" />
+    <meta property="og:image:alt" content="JSON View dual-pane JSON editor, tree viewer, and diff compare tool" />
+
+    <!-- Twitter / X Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="JSON View — Online JSON Editor, Tree Viewer &amp; Diff Compare" />
+    <meta
+      name="twitter:description"
+      content="Format, validate, edit, query with JSONPath, explore as an interactive tree, and compare two JSON documents side-by-side."
+    />
+    <meta name="twitter:image" content="https://dev.ndh.id.vn/og-image.svg" />
+
+    <link rel="manifest" href="/manifest.webmanifest" />
     <link
       rel="icon"
       type="image/svg+xml"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f172a'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='monospace' font-weight='bold' font-size='16' fill='%2338bdf8'%3E%7B%7D%3C/text%3E%3C/svg%3E"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f172a'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='monospace' font-weight='bold' font-size='16' fill='%2310b981'%3E%7B%7D%3C/text%3E%3C/svg%3E"
     />
+
+    <!-- Structured Data (Google Rich Results) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "JSON View",
+        "url": "https://dev.ndh.id.vn/",
+        "description": "Free client-side online JSON editor with dual-pane diff comparison, formatting, syntax validation, interactive tree view, live filtering, and JSONPath querying.",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Any",
+        "browserRequirements": "Requires JavaScript",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "featureList": [
+          "JSON Formatter & Beautifier",
+          "JSON Minifier & Key Sorter",
+          "Interactive Tree View with Inline Editing",
+          "Live Tree Search & Type Filter",
+          "JSONPath Query Evaluator",
+          "Dual-Pane Side-by-Side JSON Diff Compare"
+        ]
+      }
+    </script>
   </head>
-  <body class="bg-slate-950 text-slate-100 antialiased selection:bg-sky-500/30 selection:text-sky-200">
+  <body class="bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased selection:bg-sky-200 selection:text-slate-950 dark:selection:bg-sky-500/40 dark:selection:text-white">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

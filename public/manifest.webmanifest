@@ -1,0 +1,16 @@
+{
+  "name": "JSON View — Online JSON Editor & Compare",
+  "short_name": "JSON View",
+  "description": "Client-side JSON editor with formatting, tree view, JSONPath query, and side-by-side diff comparison.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#020617",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "/og-image.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

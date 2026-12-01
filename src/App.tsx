@@ -19,12 +19,12 @@ const STORAGE_THEME = 'json-view:theme';
 export function App() {
   const [leftText, setLeftText] = useState<string>(() => {
     const saved = localStorage.getItem(STORAGE_LEFT_TEXT);
-    return saved !== null ? saved : JSON.stringify(SAMPLE_JSON, null, 2);
+    return saved !== null ? saved : '';
   });
 
   const [rightText, setRightText] = useState<string>(() => {
     const saved = localStorage.getItem(STORAGE_RIGHT_TEXT);
-    return saved !== null ? saved : JSON.stringify(SAMPLE_JSON_RIGHT, null, 2);
+    return saved !== null ? saved : '';
   });
 
   const [leftTitle, setLeftTitle] = useState<string>(
@@ -34,8 +34,8 @@ export function App() {
     () => localStorage.getItem(STORAGE_RIGHT_TITLE) || 'New document 2',
   );
 
-  const [leftMode, setLeftMode] = useState<PaneMode>('tree');
-  const [rightMode, setRightMode] = useState<PaneMode>('tree');
+  const [leftMode, setLeftMode] = useState<PaneMode>('text');
+  const [rightMode, setRightMode] = useState<PaneMode>('text');
   const [leftIndent, setLeftIndent] = useState<IndentOption>(2);
   const [rightIndent, setRightIndent] = useState<IndentOption>(2);
 
