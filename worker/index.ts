@@ -1,3 +1,5 @@
+import { handleProxyRequest } from './proxy';
+
 export interface SharedPaneData {
   title: string;
   text: string;
@@ -188,6 +190,10 @@ export async function handleRequest(request: Request, env: Env): Promise<Respons
   const shareMatch = url.pathname.match(/^\/api\/share\/([^/]+)$/);
   if (shareMatch && request.method === 'GET') {
     return handleGetShare(shareMatch[1], env);
+  }
+
+  if (url.pathname === '/api/proxy' && request.method === 'POST') {
+    return handleProxyRequest(request);
   }
 
   if (url.pathname.startsWith('/api/')) {

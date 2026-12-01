@@ -1,0 +1,107 @@
+import { lazy } from 'react';
+import { Binary, Braces, Fingerprint, Send } from 'lucide-react';
+import type {
+  ToolCategoryId,
+  ToolCategoryMeta,
+  ToolDefinition,
+} from '../core/types/tool';
+
+export const TOOL_CATEGORIES: ToolCategoryMeta[] = [
+  {
+    id: 'data',
+    label: 'Data & Formats',
+    description: 'Format, validate, query, and compare structured data.',
+  },
+  {
+    id: 'encoding',
+    label: 'Encoders & Decoders',
+    description: 'Convert text between Base64, URL, and web-safe formats.',
+  },
+  {
+    id: 'generators',
+    label: 'Generators & Crypto',
+    description: 'Generate UUIDs, cryptographic hashes, and identifiers.',
+  },
+  {
+    id: 'text',
+    label: 'Text & Regex',
+    description: 'Inspect, diff, and transform plain text.',
+  },
+  {
+    id: 'web',
+    label: 'Web & Network',
+    description: 'HTTP, JWT, and browser developer utilities.',
+  },
+];
+
+export const TOOLS: ToolDefinition[] = [
+  {
+    id: 'json-view',
+    name: 'JSON View & Compare',
+    shortName: 'JSON View',
+    description:
+      'Dual-pane JSON editor with syntax validation, interactive tree view, JSONPath query, diff compare, and shortlink sharing.',
+    category: 'data',
+    keywords: ['json', 'formatter', 'beautify', 'minify', 'tree', 'diff', 'compare', 'jsonpath', 'share'],
+    icon: Braces,
+    badge: 'popular',
+    component: lazy(() => import('./json-view')),
+  },
+  {
+    id: 'base64-url',
+    name: 'Base64 & URL Codec',
+    shortName: 'Base64 / URL',
+    description:
+      'UTF-8 safe Base64, Base64URL, and URL component encoder & decoder with instant swap.',
+    category: 'encoding',
+    keywords: ['base64', 'base64url', 'url', 'encode', 'decode', 'utf8', 'percent'],
+    icon: Binary,
+    badge: 'new',
+    component: lazy(() => import('./base64-url')),
+  },
+  {
+    id: 'uuid-hash',
+    name: 'UUID & Hash Generator',
+    shortName: 'UUID & Hash',
+    description:
+      'Generate bulk v4 UUIDs and compute SHA-1, SHA-256, SHA-384, and SHA-512 hashes locally.',
+    category: 'generators',
+    keywords: ['uuid', 'guid', 'hash', 'sha256', 'sha512', 'sha1', 'crypto', 'digest'],
+    icon: Fingerprint,
+    badge: 'new',
+    component: lazy(() => import('./uuid-hash')),
+  },
+  {
+    id: 'api-tester',
+    name: 'API Tester',
+    shortName: 'API Tester',
+    description:
+      'Send HTTP requests via serverless proxy, inspect status, headers, and formatted JSON responses.',
+    category: 'web',
+    keywords: ['api', 'http', 'rest', 'fetch', 'postman', 'reqbin', 'curl', 'request', 'proxy'],
+    icon: Send,
+    badge: 'new',
+    component: lazy(() => import('./api-tester')),
+  },
+];
+
+export function getToolById(id: string): ToolDefinition | undefined {
+  return TOOLS.find((tool) => tool.id === id);
+}
+
+export function getToolsByCategory(category: ToolCategoryId): ToolDefinition[] {
+  return TOOLS.filter((tool) => tool.category === category);
+}
+
+export function searchTools(query: string): ToolDefinition[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return TOOLS;
+
+  return TOOLS.filter((tool) => {
+    if (tool.name.toLowerCase().includes(q)) return true;
+    if (tool.shortName?.toLowerCase().includes(q)) return true;
+    if (tool.description.toLowerCase().includes(q)) return true;
+    if (tool.category.toLowerCase().includes(q)) return true;
+    return tool.keywords.some((kw) => kw.toLowerCase().includes(q));
+  });
+}
