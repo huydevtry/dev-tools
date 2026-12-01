@@ -10,8 +10,8 @@
   },
   "kv_namespaces": [
     {
-      "binding": "49d90c954d0947d382fead755655f172",
-      "id": "REPLACE_WITH_KV_NAMESPACE_ID"
+      "binding": "SHARED_JSON",
+      "id": "49d90c954d0947d382fead755655f172"
     }
   ]
 }
