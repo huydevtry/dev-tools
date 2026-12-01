@@ -16,12 +16,3 @@ npm run dev
 npm run test
 npm run build
 ```
-
-## Deploy on Cloudflare Pages via GitHub (Free Tier)
-1. Push this repository to GitHub.
-2. Open **Cloudflare Dashboard** → **Workers & Pages** → **Create** → **Pages** → **Connect to Git**.
-3. Select your GitHub repository and configure the build settings:
-   - **Framework preset**: `Vite`
-   - **Build command**: `npm run build`
-   - **Build output directory**: `dist`
-4. Click **Save and Deploy**. Every push to `main` will automatically build and deploy to Cloudflare's global edge network.
