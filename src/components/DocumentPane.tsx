@@ -9,6 +9,7 @@ import {
   FileCode2,
   Minimize2,
   Pencil,
+  Share2,
   Sparkles,
   Trash2,
   Upload,
@@ -46,6 +47,7 @@ interface DocumentPaneProps {
   onIndentChange: (indent: IndentOption) => void;
   sampleData: unknown;
   diffMap?: Record<string, DiffStatus>;
+  onShare?: () => void;
 }
 
 export const DocumentPane: React.FC<DocumentPaneProps> = ({
@@ -60,6 +62,7 @@ export const DocumentPane: React.FC<DocumentPaneProps> = ({
   onIndentChange,
   sampleData,
   diffMap,
+  onShare,
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [editingTitle, setEditingTitle] = useState(false);
@@ -302,6 +305,18 @@ export const DocumentPane: React.FC<DocumentPaneProps> = ({
               <Copy className="h-3 w-3" />
             )}
           </button>
+
+          {onShare && (
+            <button
+              type="button"
+              onClick={onShare}
+              disabled={!rawText}
+              className={`${iconBtn} text-emerald-700 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-950/50`}
+              title="Share JSON shortlink"
+            >
+              <Share2 className="h-3 w-3" />
+            </button>
+          )}
 
           <button
             type="button"

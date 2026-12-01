@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, ArrowLeftRight, ArrowRight, GitCompare } from 'lucide-react';
+import { ArrowLeft, ArrowLeftRight, ArrowRight, GitCompare, Share2 } from 'lucide-react';
 import type { DiffSummary } from '../utils/jsonDiff';
 
 interface CenterCompareBarProps {
@@ -10,6 +10,8 @@ interface CenterCompareBarProps {
   onToggleCompare: () => void;
   bothValid: boolean;
   summary: DiffSummary | null;
+  onShareCompare?: () => void;
+  canShareCompare?: boolean;
 }
 
 export const CenterCompareBar: React.FC<CenterCompareBarProps> = ({
@@ -20,6 +22,8 @@ export const CenterCompareBar: React.FC<CenterCompareBarProps> = ({
   onToggleCompare,
   bothValid,
   summary,
+  onShareCompare,
+  canShareCompare,
 }) => {
   const actionBtn =
     'flex h-8 w-9 items-center justify-center rounded border border-slate-300 bg-white text-slate-700 shadow-xs transition-colors hover:bg-slate-100 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer';
@@ -118,6 +122,19 @@ export const CenterCompareBar: React.FC<CenterCompareBarProps> = ({
                 </div>
               </>
             ) : null}
+
+            {onShareCompare && (
+              <button
+                type="button"
+                onClick={onShareCompare}
+                disabled={!canShareCompare}
+                className="mt-1 inline-flex items-center gap-1 rounded border border-emerald-500/40 bg-emerald-500/10 px-2 py-1 text-[11px] font-medium text-emerald-700 transition-colors hover:bg-emerald-500/20 disabled:cursor-not-allowed disabled:opacity-40 dark:text-emerald-300 cursor-pointer"
+                title="Share both documents as a shortlink"
+              >
+                <Share2 className="h-3 w-3" />
+                <span>Share</span>
+              </button>
+            )}
           </div>
         )}
       </div>

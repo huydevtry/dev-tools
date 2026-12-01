@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Moon, Sun } from 'lucide-react';
+import { AlertCircle, Link2, Loader2, Moon, Sun, X } from 'lucide-react';
 import { CenterCompareBar } from './components/CenterCompareBar';
 import { DocumentPane, type PaneMode } from './components/DocumentPane';
+import { ShareModal } from './components/ShareModal';
 import { diffJson } from './utils/jsonDiff';
 import {
   parseJsonSafe,
@@ -9,6 +10,7 @@ import {
   SAMPLE_JSON_RIGHT,
   type IndentOption,
 } from './utils/jsonHelpers';
+import { extractShareIdFromPath, fetchSharedLink } from './utils/shareApi';
 
 const STORAGE_LEFT_TEXT = 'json-view:left-text';
 const STORAGE_RIGHT_TEXT = 'json-view:right-text';
@@ -41,6 +43,13 @@ export function App() {
 
   const [compareEnabled, setCompareEnabled] = useState(false);
 
+  const [shareTarget, setShareTarget] = useState<'left' | 'right' | 'compare' | null>(null);
+  const [shareLoading, setShareLoading] = useState<boolean>(() =>
+    Boolean(extractShareIdFromPath(window.location.pathname)),
+  );
+  const [shareError, setShareError] = useState<string | null>(null);
+  const [loadedShareId, setLoadedShareId] = useState<string | null>(null);
+
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
     const saved = localStorage.getItem(STORAGE_THEME);
     return saved === 'light' ? 'light' : 'dark';
@@ -66,6 +75,55 @@ export function App() {
     localStorage.setItem(STORAGE_THEME, theme);
     document.documentElement.classList.toggle('dark', theme === 'dark');
   }, [theme]);
+
+  useEffect(() => {
+    const shareId = extractShareIdFromPath(window.location.pathname);
+    if (!shareId) return;
+
+    let cancelled = false;
+    setShareLoading(true);
+    setShareError(null);
+
+    fetchSharedLink(shareId)
+      .then((record) => {
+        if (cancelled) return;
+        setLeftText(record.left.text);
+        setLeftTitle(record.left.title);
+        setLeftMode(record.left.mode ?? 'text');
+        setLeftIndent(record.left.indent ?? 2);
+
+        if (record.type === 'compare' && record.right) {
+          setRightText(record.right.text);
+          setRightTitle(record.right.title);
+          setRightMode(record.right.mode ?? 'tree');
+          setRightIndent(record.right.indent ?? 2);
+          setCompareEnabled(true);
+        } else {
+          setCompareEnabled(false);
+        }
+
+        setLoadedShareId(shareId);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setShareError(err instanceof Error ? err.message : 'Shared link not found or expired.');
+      })
+      .finally(() => {
+        if (!cancelled) setShareLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const dismissShareUrl = () => {
+    setLoadedShareId(null);
+    setShareError(null);
+    if (extractShareIdFromPath(window.location.pathname)) {
+      window.history.replaceState(null, '', '/');
+    }
+  };
 
   const leftParsed = useMemo(() => parseJsonSafe(leftText), [leftText]);
   const rightParsed = useMemo(() => parseJsonSafe(rightText), [rightText]);
@@ -142,6 +200,49 @@ export function App() {
         </div>
       </header>
 
+      {/* Share Loading / Status Banner */}
+      {(shareLoading || shareError || loadedShareId) && (
+        <div
+          className={`flex items-center justify-between gap-2 border-b px-4 py-1.5 text-xs ${
+            shareError
+              ? 'border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300'
+              : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300'
+          }`}
+        >
+          <div className="flex items-center gap-2">
+            {shareLoading ? (
+              <>
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <span>Loading shared JSON...</span>
+              </>
+            ) : shareError ? (
+              <>
+                <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                <span>{shareError}</span>
+              </>
+            ) : (
+              <>
+                <Link2 className="h-3.5 w-3.5 shrink-0" />
+                <span>
+                  Viewing shared link <code className="font-mono font-semibold">/s/{loadedShareId}</code>
+                </span>
+              </>
+            )}
+          </div>
+          {!shareLoading && (
+            <button
+              type="button"
+              onClick={dismissShareUrl}
+              className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer"
+              aria-label="Dismiss share banner"
+            >
+              <span>{shareError ? 'Go to workspace' : 'Dismiss'}</span>
+              <X className="h-3 w-3" />
+            </button>
+          )}
+        </div>
+      )}
+
       {/* Dual-Pane Workspace + Center Compare Bar */}
       <main className="flex flex-1 flex-col overflow-hidden p-2 gap-2 lg:flex-row lg:gap-0 lg:p-2">
         <section className="min-h-0 flex-1 overflow-hidden">
@@ -157,6 +258,7 @@ export function App() {
             onIndentChange={setLeftIndent}
             sampleData={SAMPLE_JSON}
             diffMap={diffResult?.leftMap}
+            onShare={() => setShareTarget('left')}
           />
         </section>
 
@@ -168,6 +270,8 @@ export function App() {
           onToggleCompare={handleToggleCompare}
           bothValid={bothValid}
           summary={diffResult?.summary ?? null}
+          onShareCompare={() => setShareTarget('compare')}
+          canShareCompare={Boolean(leftText && rightText)}
         />
 
         <section className="min-h-0 flex-1 overflow-hidden">
@@ -183,9 +287,26 @@ export function App() {
             onIndentChange={setRightIndent}
             sampleData={SAMPLE_JSON_RIGHT}
             diffMap={diffResult?.rightMap}
+            onShare={() => setShareTarget('right')}
           />
         </section>
       </main>
+
+      <ShareModal
+        open={shareTarget !== null}
+        onClose={() => setShareTarget(null)}
+        type={shareTarget === 'compare' ? 'compare' : 'single'}
+        left={
+          shareTarget === 'right'
+            ? { title: rightTitle, text: rightText, mode: rightMode, indent: rightIndent }
+            : { title: leftTitle, text: leftText, mode: leftMode, indent: leftIndent }
+        }
+        right={
+          shareTarget === 'compare'
+            ? { title: rightTitle, text: rightText, mode: rightMode, indent: rightIndent }
+            : undefined
+        }
+      />
     </div>
   );
 }
