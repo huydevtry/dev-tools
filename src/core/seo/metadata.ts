@@ -1,4 +1,4 @@
-export const SITE_URL = 'https://dev.ndh.id.vn';
+export const SITE_URL = 'https://prodevkit.app';
 export const SITE_NAME = 'DevTools';
 export const OG_IMAGE_URL = `${SITE_URL}/og-image.svg`;
 

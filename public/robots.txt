@@ -3,4 +3,4 @@ Allow: /
 Disallow: /api/
 Disallow: /s/
 
-Sitemap: https://dev.ndh.id.vn/sitemap.xml
+Sitemap: https://prodevkit.app/sitemap.xml

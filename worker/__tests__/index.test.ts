@@ -22,7 +22,7 @@ describe('Cloudflare Worker share API', () => {
   it('creates and retrieves a single JSON shortlink', async () => {
     const { env, store } = createMockEnv();
 
-    const createReq = new Request('https://dev.ndh.id.vn/api/share', {
+    const createReq = new Request('https://prodevkit.app/api/share', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -40,7 +40,7 @@ describe('Cloudflare Worker share API', () => {
     expect(created.expiresAt).toBeTruthy();
     expect(store.get(created.id)?.ttl).toBe(604800);
 
-    const getReq = new Request(`https://dev.ndh.id.vn/api/share/${created.id}`);
+    const getReq = new Request(`https://prodevkit.app/api/share/${created.id}`);
     const getRes = await handleRequest(getReq, env);
     expect(getRes.status).toBe(200);
     const loaded = (await getRes.json()) as { type: string; left: { title: string; text: string } };
@@ -52,7 +52,7 @@ describe('Cloudflare Worker share API', () => {
   it('creates a compare shortlink with both panes', async () => {
     const { env } = createMockEnv();
 
-    const createReq = new Request('https://dev.ndh.id.vn/api/share', {
+    const createReq = new Request('https://prodevkit.app/api/share', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -69,7 +69,7 @@ describe('Cloudflare Worker share API', () => {
     expect(created.expiresAt).toBeNull();
 
     const getRes = await handleRequest(
-      new Request(`https://dev.ndh.id.vn/api/share/${created.id}`),
+      new Request(`https://prodevkit.app/api/share/${created.id}`),
       env,
     );
     expect(getRes.status).toBe(200);
@@ -80,7 +80,7 @@ describe('Cloudflare Worker share API', () => {
 
   it('returns 404 for unknown share ID', async () => {
     const { env } = createMockEnv();
-    const res = await handleRequest(new Request('https://dev.ndh.id.vn/api/share/Missing1'), env);
+    const res = await handleRequest(new Request('https://prodevkit.app/api/share/Missing1'), env);
     expect(res.status).toBe(404);
   });
 
@@ -88,7 +88,7 @@ describe('Cloudflare Worker share API', () => {
     const { env } = createMockEnv();
     const huge = 'x'.repeat(MAX_PAYLOAD_BYTES + 100);
     const res = await handleRequest(
-      new Request('https://dev.ndh.id.vn/api/share', {
+      new Request('https://prodevkit.app/api/share', {
         method: 'POST',
         body: JSON.stringify({ type: 'single', left: { title: 'Big', text: huge } }),
       }),
@@ -99,7 +99,7 @@ describe('Cloudflare Worker share API', () => {
 
   it('forwards non-API routes to ASSETS', async () => {
     const { env } = createMockEnv();
-    const res = await handleRequest(new Request('https://dev.ndh.id.vn/s/aB3x9Kp'), env);
+    const res = await handleRequest(new Request('https://prodevkit.app/s/aB3x9Kp'), env);
     expect(res.status).toBe(200);
     expect(await res.text()).toBe('<html>SPA</html>');
   });

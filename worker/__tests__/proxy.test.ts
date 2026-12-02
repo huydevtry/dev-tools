@@ -61,7 +61,7 @@ describe('handleProxyRequest', () => {
       });
     });
 
-    const req = new Request('https://dev.ndh.id.vn/api/proxy', {
+    const req = new Request('https://prodevkit.app/api/proxy', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -93,12 +93,12 @@ describe('handleProxyRequest', () => {
 
   it('returns 400 for invalid JSON, unsupported method, or blocked URL', async () => {
     const badJson = await handleProxyRequest(
-      new Request('https://dev.ndh.id.vn/api/proxy', { method: 'POST', body: '{bad' }),
+      new Request('https://prodevkit.app/api/proxy', { method: 'POST', body: '{bad' }),
     );
     expect(badJson.status).toBe(400);
 
     const badMethod = await handleProxyRequest(
-      new Request('https://dev.ndh.id.vn/api/proxy', {
+      new Request('https://prodevkit.app/api/proxy', {
         method: 'POST',
         body: JSON.stringify({ url: 'https://example.com', method: 'TRACE' }),
       }),
@@ -106,7 +106,7 @@ describe('handleProxyRequest', () => {
     expect(badMethod.status).toBe(400);
 
     const blockedUrl = await handleProxyRequest(
-      new Request('https://dev.ndh.id.vn/api/proxy', {
+      new Request('https://prodevkit.app/api/proxy', {
         method: 'POST',
         body: JSON.stringify({ url: 'http://127.0.0.1:8787', method: 'GET' }),
       }),
@@ -117,7 +117,7 @@ describe('handleProxyRequest', () => {
   it('returns 413 when proxy request payload exceeds 1 MB', async () => {
     const huge = 'a'.repeat(MAX_PROXY_REQUEST_BYTES + 10);
     const res = await handleProxyRequest(
-      new Request('https://dev.ndh.id.vn/api/proxy', {
+      new Request('https://prodevkit.app/api/proxy', {
         method: 'POST',
         body: JSON.stringify({ url: 'https://example.com', method: 'POST', body: huge }),
       }),
@@ -131,7 +131,7 @@ describe('handleProxyRequest', () => {
     });
 
     const res = await handleProxyRequest(
-      new Request('https://dev.ndh.id.vn/api/proxy', {
+      new Request('https://prodevkit.app/api/proxy', {
         method: 'POST',
         body: JSON.stringify({ url: 'https://example.com/big', method: 'GET' }),
       }),
@@ -148,7 +148,7 @@ describe('handleProxyRequest', () => {
     });
 
     const timeoutRes = await handleProxyRequest(
-      new Request('https://dev.ndh.id.vn/api/proxy', {
+      new Request('https://prodevkit.app/api/proxy', {
         method: 'POST',
         body: JSON.stringify({ url: 'https://example.com/slow', method: 'GET', timeoutMs: 1000 }),
       }),
@@ -161,7 +161,7 @@ describe('handleProxyRequest', () => {
     });
 
     const errorRes = await handleProxyRequest(
-      new Request('https://dev.ndh.id.vn/api/proxy', {
+      new Request('https://prodevkit.app/api/proxy', {
         method: 'POST',
         body: JSON.stringify({ url: 'https://nonexistent.example', method: 'GET' }),
       }),
@@ -177,7 +177,7 @@ describe('handleProxyRequest', () => {
     } satisfies Env;
 
     const res = await handleRequest(
-      new Request('https://dev.ndh.id.vn/api/proxy', {
+      new Request('https://prodevkit.app/api/proxy', {
         method: 'POST',
         body: JSON.stringify({ url: 'http://localhost:3000', method: 'GET' }),
       }),
