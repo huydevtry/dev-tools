@@ -23,6 +23,7 @@ import {
   addNodeAtPath,
   deleteAtPath,
   duplicateAtPath,
+  extractJsonValue,
   formatJson,
   minifyJson,
   moveNodeAtPath,
@@ -415,6 +416,7 @@ export const DocumentPane: React.FC<DocumentPaneProps> = ({
             onDuplicateNode={(path) => applyNewData(duplicateAtPath(parseResult.data, path))}
             onMoveNode={(path, dir) => applyNewData(moveNodeAtPath(parseResult.data, path, dir))}
             onSortNode={(path) => applyNewData(sortNodeAtPath(parseResult.data, path, 'asc'))}
+            onExtractValue={(val) => applyNewData(extractJsonValue(val))}
           />
         )}
         {mode === 'table' && (

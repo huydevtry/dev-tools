@@ -8,6 +8,7 @@ import {
   ChevronRight,
   Copy,
   CopyPlus,
+  ExternalLink,
   Pencil,
   Plus,
   Search,
@@ -37,6 +38,7 @@ interface TreeViewPaneProps {
   onDuplicateNode?: (path: (string | number)[]) => void;
   onMoveNode?: (path: (string | number)[], direction: 'up' | 'down') => void;
   onSortNode?: (path: (string | number)[]) => void;
+  onExtractValue?: (value: unknown) => void;
 }
 
 const TYPE_BADGE_STYLES: Record<JsonValueType, string> = {
@@ -68,6 +70,7 @@ interface TreeNodeProps {
   onDuplicateNode?: (path: (string | number)[]) => void;
   onMoveNode?: (path: (string | number)[], direction: 'up' | 'down') => void;
   onSortNode?: (path: (string | number)[]) => void;
+  onExtractValue?: (value: unknown) => void;
 }
 
 const HEX_COLOR_RE = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
@@ -99,6 +102,7 @@ const TreeNode: React.FC<TreeNodeProps> = ({
   onDuplicateNode,
   onMoveNode,
   onSortNode,
+  onExtractValue,
 }) => {
   const rowRef = useRef<HTMLDivElement>(null);
   const valueType = getJsonValueType(value);
@@ -440,6 +444,17 @@ const TreeNode: React.FC<TreeNodeProps> = ({
             </>
           )}
 
+          {path.length > 0 && onExtractValue && (
+            <button
+              type="button"
+              onClick={() => onExtractValue(value)}
+              className="rounded p-1 text-slate-400 hover:bg-slate-200 hover:text-emerald-600 dark:hover:bg-slate-700 dark:hover:text-emerald-400 cursor-pointer"
+              title="Extract value (replace current JSON)"
+            >
+              <ExternalLink className="h-3 w-3" />
+            </button>
+          )}
+
           {path.length > 0 && (
             <button
               type="button"
@@ -519,6 +534,7 @@ const TreeNode: React.FC<TreeNodeProps> = ({
               onDuplicateNode={onDuplicateNode}
               onMoveNode={onMoveNode}
               onSortNode={onSortNode}
+              onExtractValue={onExtractValue}
             />
           ))}
         </div>
@@ -540,6 +556,7 @@ export const TreeViewPane: React.FC<TreeViewPaneProps> = ({
   onDuplicateNode,
   onMoveNode,
   onSortNode,
+  onExtractValue,
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [typeFilter, setTypeFilter] = useState<JsonValueType | 'all'>('all');
@@ -640,6 +657,7 @@ export const TreeViewPane: React.FC<TreeViewPaneProps> = ({
             onDuplicateNode={onDuplicateNode}
             onMoveNode={onMoveNode}
             onSortNode={onSortNode}
+            onExtractValue={onExtractValue}
           />
         )}
       </div>

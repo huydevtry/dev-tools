@@ -5,6 +5,7 @@ import {
   deleteAtPath,
   duplicateAtPath,
   escapeJsonString,
+  extractJsonValue,
   formatJson,
   formatPathToJsonPath,
   minifyJson,
@@ -97,5 +98,13 @@ describe('jsonHelpers', () => {
     expect(convertValueType('hello', 'null')).toBeNull();
     expect(convertValueType('x', 'array')).toEqual(['x']);
     expect(convertValueType('x', 'object')).toEqual({ value: 'x' });
+  });
+
+  it('extracts stringified JSON objects/arrays into parsed JSON', () => {
+    expect(extractJsonValue('{"a":1,"b":[2,3]}')).toEqual({ a: 1, b: [2, 3] });
+    expect(extractJsonValue('[1, 2, 3]')).toEqual([1, 2, 3]);
+    expect(extractJsonValue('"{\\"nested\\":true}"')).toEqual({ nested: true });
+    expect(extractJsonValue('plain text')).toBe('plain text');
+    expect(extractJsonValue({ already: 'object' })).toEqual({ already: 'object' });
   });
 });

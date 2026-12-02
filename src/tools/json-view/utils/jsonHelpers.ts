@@ -413,6 +413,38 @@ export function sortNodeAtPath(
   return root;
 }
 
+/**
+ * Extracts a node value for replacing the root document.
+ * If the value is a JSON-encoded string representing an object or array
+ * (including double-encoded strings), parses it into a real JSON object/array.
+ */
+export function extractJsonValue(value: unknown): unknown {
+  if (typeof value !== 'string') return value;
+
+  let cur: unknown = value;
+  for (let i = 0; i < 3 && typeof cur === 'string'; i++) {
+    const t = cur.trim();
+    const looksLikeJson =
+      (t.startsWith('{') && t.endsWith('}')) ||
+      (t.startsWith('[') && t.endsWith(']')) ||
+      (t.startsWith('"') && t.endsWith('"'));
+    if (!looksLikeJson) break;
+
+    try {
+      const parsed = JSON.parse(t);
+      if (parsed === cur) break;
+      cur = parsed;
+      if (typeof cur === 'object' && cur !== null) {
+        return cur;
+      }
+    } catch {
+      break;
+    }
+  }
+
+  return value;
+}
+
 export function parsePrimitiveInput(raw: string): unknown {
   const trimmed = raw.trim();
   if (trimmed === 'null') return null;
