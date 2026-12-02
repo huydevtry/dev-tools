@@ -4,7 +4,7 @@ import { json, jsonParseLinter } from '@codemirror/lang-json';
 import { linter } from '@codemirror/lint';
 import { oneDark } from '@codemirror/theme-one-dark';
 import { EditorView } from '@codemirror/view';
-import { UploadCloud } from 'lucide-react';
+import { UploadCloud, Wrench } from 'lucide-react';
 import type { ParseResult } from '../utils/jsonHelpers';
 
 interface CodeEditorPaneProps {
@@ -13,6 +13,7 @@ interface CodeEditorPaneProps {
   theme: 'dark' | 'light';
   parseResult: ParseResult;
   onFileDrop: (file: File) => void;
+  onRepair?: () => void;
 }
 
 export const CodeEditorPane: React.FC<CodeEditorPaneProps> = ({
@@ -21,6 +22,7 @@ export const CodeEditorPane: React.FC<CodeEditorPaneProps> = ({
   theme,
   parseResult,
   onFileDrop,
+  onRepair,
 }) => {
   const [dragging, setDragging] = useState(false);
 
@@ -82,8 +84,19 @@ export const CodeEditorPane: React.FC<CodeEditorPaneProps> = ({
       </div>
 
       {!parseResult.ok && parseResult.error && (
-        <div className="border-t border-rose-500/30 bg-rose-500/10 px-3 py-1.5 font-mono text-xs text-rose-700 dark:text-rose-300">
-          {parseResult.error}
+        <div className="flex items-center justify-between gap-2 border-t border-rose-500/30 bg-rose-500/10 px-3 py-1.5 font-mono text-xs text-rose-700 dark:text-rose-300">
+          <span className="truncate">{parseResult.error}</span>
+          {onRepair && (
+            <button
+              type="button"
+              onClick={onRepair}
+              className="inline-flex shrink-0 items-center gap-1 rounded bg-amber-500 px-2 py-0.5 font-sans text-[11px] font-semibold text-white hover:bg-amber-400 cursor-pointer"
+              title="Auto-repair malformed JSON"
+            >
+              <Wrench className="h-3 w-3" />
+              Repair JSON
+            </button>
+          )}
         </div>
       )}
     </div>

@@ -1,9 +1,13 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowDown,
+  ArrowDownAZ,
+  ArrowUp,
   Check,
   ChevronDown,
   ChevronRight,
   Copy,
+  CopyPlus,
   FolderOpen,
   FolderClosed,
   Pencil,
@@ -13,6 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import {
+  convertValueType,
   formatPathToJsonPath,
   getJsonValueType,
   parsePrimitiveInput,
@@ -25,10 +30,14 @@ interface TreeViewPaneProps {
   data: unknown;
   isValid: boolean;
   diffMap?: Record<string, DiffStatus>;
+  activeDiffPath?: string | null;
   onUpdateValue: (path: (string | number)[], newValue: unknown) => void;
   onRenameKey: (path: (string | number)[], newKey: string) => void;
   onDeleteNode: (path: (string | number)[]) => void;
   onAddNode: (path: (string | number)[], key: string, value: unknown) => void;
+  onDuplicateNode?: (path: (string | number)[]) => void;
+  onMoveNode?: (path: (string | number)[], direction: 'up' | 'down') => void;
+  onSortNode?: (path: (string | number)[]) => void;
 }
 
 const TYPE_BADGE_STYLES: Record<JsonValueType, string> = {
@@ -49,11 +58,24 @@ interface TreeNodeProps {
   forceExpand: boolean;
   searchTerm: string;
   diffMap?: Record<string, DiffStatus>;
+  activeDiffPath?: string | null;
   isArrayItem?: boolean;
   onUpdateValue: (path: (string | number)[], newValue: unknown) => void;
   onRenameKey: (path: (string | number)[], newKey: string) => void;
   onDeleteNode: (path: (string | number)[]) => void;
   onAddNode: (path: (string | number)[], key: string, value: unknown) => void;
+  onDuplicateNode?: (path: (string | number)[]) => void;
+  onMoveNode?: (path: (string | number)[], direction: 'up' | 'down') => void;
+  onSortNode?: (path: (string | number)[]) => void;
+}
+
+const HEX_COLOR_RE = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
+
+function normalizeHexColor(hex: string): string {
+  if (hex.length === 4) {
+    return `#${hex[1]}${hex[1]}${hex[2]}${hex[2]}${hex[3]}${hex[3]}`;
+  }
+  return hex;
 }
 
 const TreeNode: React.FC<TreeNodeProps> = ({
@@ -65,12 +87,17 @@ const TreeNode: React.FC<TreeNodeProps> = ({
   forceExpand,
   searchTerm,
   diffMap,
+  activeDiffPath,
   isArrayItem,
   onUpdateValue,
   onRenameKey,
   onDeleteNode,
   onAddNode,
+  onDuplicateNode,
+  onMoveNode,
+  onSortNode,
 }) => {
+  const rowRef = useRef<HTMLDivElement>(null);
   const valueType = getJsonValueType(value);
   const isContainer = valueType === 'object' || valueType === 'array';
   const [expanded, setExpanded] = useState(depth < 2);
@@ -94,10 +121,23 @@ const TreeNode: React.FC<TreeNodeProps> = ({
 
   const jsonPath = useMemo(() => formatPathToJsonPath(path), [path]);
   const diffStatus = diffMap?.[jsonPath];
-  const isNodeOpen = isOpen || diffStatus === 'ancestor';
+  const isActiveDiff = Boolean(activeDiffPath && activeDiffPath === jsonPath);
+  const isActiveDiffAncestor = Boolean(
+    activeDiffPath &&
+      activeDiffPath !== jsonPath &&
+      (jsonPath === '$' || activeDiffPath.startsWith(jsonPath + '.') || activeDiffPath.startsWith(jsonPath + '[')),
+  );
+  const isNodeOpen = isOpen || diffStatus === 'ancestor' || isActiveDiffAncestor;
 
-  const diffRowClass =
-    diffStatus === 'added'
+  useEffect(() => {
+    if (isActiveDiff && rowRef.current) {
+      rowRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, [isActiveDiff]);
+
+  const diffRowClass = isActiveDiff
+    ? 'ring-2 ring-sky-500 bg-sky-500/15'
+    : diffStatus === 'added'
       ? 'bg-emerald-500/15 border-l-2 border-emerald-500'
       : diffStatus === 'removed'
         ? 'bg-rose-500/15 border-l-2 border-rose-500'
@@ -172,6 +212,7 @@ const TreeNode: React.FC<TreeNodeProps> = ({
   return (
     <div className="font-mono text-[13px] leading-6">
       <div
+        ref={rowRef}
         className={`group flex items-center gap-1.5 rounded px-1.5 py-0.5 hover:bg-slate-100 dark:hover:bg-slate-800/60 ${diffRowClass}`}
         style={{ paddingLeft: `${depth * 16 + 6}px` }}
       >
@@ -267,20 +308,49 @@ const TreeNode: React.FC<TreeNodeProps> = ({
             </button>
           </div>
         ) : (
-          <span
-            className="truncate cursor-pointer hover:underline decoration-dotted"
-            onDoubleClick={() => {
-              setDraftValue(value === null ? 'null' : String(value));
-              setEditingValue(true);
-            }}
-            title="Double-click to edit value"
-          >
-            {renderPrimitivePreview()}
+          <span className="inline-flex items-center gap-1.5 truncate">
+            {valueType === 'string' && HEX_COLOR_RE.test(String(value).trim()) && (
+              <input
+                type="color"
+                aria-label="Pick color"
+                value={normalizeHexColor(String(value).trim())}
+                onChange={(e) => onUpdateValue(path, e.target.value)}
+                className="h-3.5 w-3.5 shrink-0 cursor-pointer rounded border border-slate-300 bg-transparent p-0 dark:border-slate-600"
+                title="Click to pick color"
+              />
+            )}
+            <span
+              className="truncate cursor-pointer hover:underline decoration-dotted"
+              onDoubleClick={() => {
+                setDraftValue(value === null ? 'null' : String(value));
+                setEditingValue(true);
+              }}
+              title="Double-click to edit value"
+            >
+              {renderPrimitivePreview()}
+            </span>
           </span>
         )}
 
         {/* Row Actions (on hover) */}
-        <div className="ml-auto flex items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+        <div className="ml-auto flex items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
+          <select
+            aria-label="Change node type"
+            value={valueType}
+            onChange={(e) =>
+              onUpdateValue(path, convertValueType(value, e.target.value as JsonValueType))
+            }
+            className="rounded border border-slate-200 bg-white px-1 py-0 text-[10px] text-slate-600 outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 cursor-pointer"
+            title="Change value type"
+          >
+            <option value="string">str</option>
+            <option value="number">num</option>
+            <option value="boolean">bool</option>
+            <option value="null">null</option>
+            <option value="object">obj</option>
+            <option value="array">arr</option>
+          </select>
+
           <button
             type="button"
             onClick={handleCopyPath}
@@ -309,14 +379,58 @@ const TreeNode: React.FC<TreeNodeProps> = ({
           )}
 
           {isContainer && (
+            <>
+              <button
+                type="button"
+                onClick={() => setAddingChild((v) => !v)}
+                className="rounded p-1 text-slate-400 hover:bg-slate-200 hover:text-emerald-600 dark:hover:bg-slate-700 dark:hover:text-emerald-400 cursor-pointer"
+                title={valueType === 'array' ? 'Append item' : 'Add property'}
+              >
+                <Plus className="h-3 w-3" />
+              </button>
+              {onSortNode && (
+                <button
+                  type="button"
+                  onClick={() => onSortNode(path)}
+                  className="rounded p-1 text-slate-400 hover:bg-slate-200 hover:text-sky-600 dark:hover:bg-slate-700 dark:hover:text-sky-400 cursor-pointer"
+                  title={valueType === 'array' ? 'Sort array items' : 'Sort object keys'}
+                >
+                  <ArrowDownAZ className="h-3 w-3" />
+                </button>
+              )}
+            </>
+          )}
+
+          {path.length > 0 && onDuplicateNode && (
             <button
               type="button"
-              onClick={() => setAddingChild((v) => !v)}
-              className="rounded p-1 text-slate-400 hover:bg-slate-200 hover:text-emerald-600 dark:hover:bg-slate-700 dark:hover:text-emerald-400 cursor-pointer"
-              title={valueType === 'array' ? 'Append item' : 'Add property'}
+              onClick={() => onDuplicateNode(path)}
+              className="rounded p-1 text-slate-400 hover:bg-slate-200 hover:text-indigo-600 dark:hover:bg-slate-700 dark:hover:text-indigo-400 cursor-pointer"
+              title="Duplicate node"
             >
-              <Plus className="h-3 w-3" />
+              <CopyPlus className="h-3 w-3" />
             </button>
+          )}
+
+          {path.length > 0 && onMoveNode && (
+            <>
+              <button
+                type="button"
+                onClick={() => onMoveNode(path, 'up')}
+                className="rounded p-1 text-slate-400 hover:bg-slate-200 hover:text-slate-700 dark:hover:bg-slate-700 dark:hover:text-slate-200 cursor-pointer"
+                title="Move up"
+              >
+                <ArrowUp className="h-3 w-3" />
+              </button>
+              <button
+                type="button"
+                onClick={() => onMoveNode(path, 'down')}
+                className="rounded p-1 text-slate-400 hover:bg-slate-200 hover:text-slate-700 dark:hover:bg-slate-700 dark:hover:text-slate-200 cursor-pointer"
+                title="Move down"
+              >
+                <ArrowDown className="h-3 w-3" />
+              </button>
+            </>
           )}
 
           {path.length > 0 && (
@@ -387,11 +501,15 @@ const TreeNode: React.FC<TreeNodeProps> = ({
               forceExpand={forceExpand}
               searchTerm={searchTerm}
               diffMap={diffMap}
+              activeDiffPath={activeDiffPath}
               isArrayItem={valueType === 'array'}
               onUpdateValue={onUpdateValue}
               onRenameKey={onRenameKey}
               onDeleteNode={onDeleteNode}
               onAddNode={onAddNode}
+              onDuplicateNode={onDuplicateNode}
+              onMoveNode={onMoveNode}
+              onSortNode={onSortNode}
             />
           ))}
         </div>
@@ -404,10 +522,14 @@ export const TreeViewPane: React.FC<TreeViewPaneProps> = ({
   data,
   isValid,
   diffMap,
+  activeDiffPath,
   onUpdateValue,
   onRenameKey,
   onDeleteNode,
   onAddNode,
+  onDuplicateNode,
+  onMoveNode,
+  onSortNode,
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [typeFilter, setTypeFilter] = useState<JsonValueType | 'all'>('all');
@@ -508,10 +630,14 @@ export const TreeViewPane: React.FC<TreeViewPaneProps> = ({
             forceExpand={isFiltering}
             searchTerm={searchTerm}
             diffMap={diffMap}
+            activeDiffPath={activeDiffPath}
             onUpdateValue={onUpdateValue}
             onRenameKey={onRenameKey}
             onDeleteNode={onDeleteNode}
             onAddNode={onAddNode}
+            onDuplicateNode={onDuplicateNode}
+            onMoveNode={onMoveNode}
+            onSortNode={onSortNode}
           />
         )}
       </div>

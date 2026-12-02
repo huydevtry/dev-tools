@@ -49,6 +49,7 @@ export function JsonViewTool({ routeParam }: ToolComponentProps) {
   const [rightIndent, setRightIndent] = useState<IndentOption>(2);
 
   const [compareEnabled, setCompareEnabled] = useState(false);
+  const [activeDiffIndex, setActiveDiffIndex] = useState(0);
 
   const [shareTarget, setShareTarget] = useState<'left' | 'right' | 'compare' | null>(null);
   const [shareLoading, setShareLoading] = useState<boolean>(() => Boolean(initialShareId));
@@ -130,9 +131,25 @@ export function JsonViewTool({ routeParam }: ToolComponentProps) {
     return diffJson(leftParsed.data, rightParsed.data);
   }, [compareEnabled, bothValid, leftParsed.data, rightParsed.data]);
 
+  const diffTotal = diffResult?.entries.length ?? 0;
+  const clampedDiffIndex = diffTotal > 0 ? Math.min(activeDiffIndex, diffTotal - 1) : 0;
+  const activeDiffPath =
+    compareEnabled && diffTotal > 0 ? diffResult?.entries[clampedDiffIndex]?.pathKey ?? null : null;
+
+  const handlePrevDiff = () => {
+    if (diffTotal === 0) return;
+    setActiveDiffIndex((prev) => (prev - 1 + diffTotal) % diffTotal);
+  };
+
+  const handleNextDiff = () => {
+    if (diffTotal === 0) return;
+    setActiveDiffIndex((prev) => (prev + 1) % diffTotal);
+  };
+
   const handleToggleCompare = () => {
     const next = !compareEnabled;
     setCompareEnabled(next);
+    setActiveDiffIndex(0);
     if (next) {
       setLeftMode('tree');
       setRightMode('tree');
@@ -222,6 +239,7 @@ export function JsonViewTool({ routeParam }: ToolComponentProps) {
             onIndentChange={setLeftIndent}
             sampleData={SAMPLE_JSON}
             diffMap={diffResult?.leftMap}
+            activeDiffPath={activeDiffPath}
             onShare={() => setShareTarget('left')}
           />
         </section>
@@ -234,6 +252,9 @@ export function JsonViewTool({ routeParam }: ToolComponentProps) {
           onToggleCompare={handleToggleCompare}
           bothValid={bothValid}
           summary={diffResult?.summary ?? null}
+          activeDiffIndex={clampedDiffIndex}
+          onPrevDiff={handlePrevDiff}
+          onNextDiff={handleNextDiff}
           onShareCompare={() => setShareTarget('compare')}
           canShareCompare={Boolean(leftText && rightText)}
         />
@@ -251,6 +272,7 @@ export function JsonViewTool({ routeParam }: ToolComponentProps) {
             onIndentChange={setRightIndent}
             sampleData={SAMPLE_JSON_RIGHT}
             diffMap={diffResult?.rightMap}
+            activeDiffPath={activeDiffPath}
             onShare={() => setShareTarget('right')}
           />
         </section>

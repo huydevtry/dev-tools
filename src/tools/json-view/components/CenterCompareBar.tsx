@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, ArrowLeftRight, ArrowRight, GitCompare, Share2 } from 'lucide-react';
+import { ArrowLeft, ArrowLeftRight, ArrowRight, ChevronDown, ChevronUp, GitCompare, Share2 } from 'lucide-react';
 import type { DiffSummary } from '../utils/jsonDiff';
 
 interface CenterCompareBarProps {
@@ -10,6 +10,9 @@ interface CenterCompareBarProps {
   onToggleCompare: () => void;
   bothValid: boolean;
   summary: DiffSummary | null;
+  activeDiffIndex?: number;
+  onPrevDiff?: () => void;
+  onNextDiff?: () => void;
   onShareCompare?: () => void;
   canShareCompare?: boolean;
 }
@@ -22,6 +25,9 @@ export const CenterCompareBar: React.FC<CenterCompareBarProps> = ({
   onToggleCompare,
   bothValid,
   summary,
+  activeDiffIndex = 0,
+  onPrevDiff,
+  onNextDiff,
   onShareCompare,
   canShareCompare,
 }) => {
@@ -120,6 +126,29 @@ export const CenterCompareBar: React.FC<CenterCompareBarProps> = ({
                     </span>
                   )}
                 </div>
+                {summary.total > 0 && onPrevDiff && onNextDiff && (
+                  <div className="mt-1 flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={onPrevDiff}
+                      className="rounded border border-slate-300 bg-white p-1 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer"
+                      title="Previous difference"
+                    >
+                      <ChevronUp className="h-3 w-3" />
+                    </button>
+                    <span className="min-w-[34px] text-[10px] font-medium text-slate-500 dark:text-slate-400">
+                      {activeDiffIndex + 1}/{summary.total}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={onNextDiff}
+                      className="rounded border border-slate-300 bg-white p-1 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer"
+                      title="Next difference"
+                    >
+                      <ChevronDown className="h-3 w-3" />
+                    </button>
+                  </div>
+                )}
               </>
             ) : null}
 

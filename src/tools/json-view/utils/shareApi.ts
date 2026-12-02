@@ -1,6 +1,6 @@
 import type { IndentOption } from './jsonHelpers';
 
-export type SharePaneMode = 'text' | 'tree' | 'query';
+export type SharePaneMode = 'text' | 'tree' | 'table' | 'query';
 
 export interface SharedPaneData {
   title: string;

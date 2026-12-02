@@ -253,6 +253,166 @@ export function addNodeAtPath(
   return root;
 }
 
+function deepClone<T>(val: T): T {
+  return val === undefined ? val : JSON.parse(JSON.stringify(val));
+}
+
+export function duplicateAtPath(root: unknown, path: (string | number)[]): unknown {
+  if (path.length === 0) return root;
+  const [head, ...tail] = path;
+
+  if (path.length === 1) {
+    if (Array.isArray(root) && typeof head === 'number') {
+      if (head < 0 || head >= root.length) return root;
+      const copy = deepClone(root[head]);
+      return [...root.slice(0, head + 1), copy, ...root.slice(head + 1)];
+    }
+    if (root !== null && typeof root === 'object' && !Array.isArray(root)) {
+      const obj = root as Record<string, unknown>;
+      const key = String(head);
+      if (!(key in obj)) return root;
+      let copyKey = `${key}_copy`;
+      let counter = 2;
+      while (copyKey in obj) {
+        copyKey = `${key}_copy_${counter++}`;
+      }
+      const result: Record<string, unknown> = {};
+      for (const [k, v] of Object.entries(obj)) {
+        result[k] = v;
+        if (k === key) {
+          result[copyKey] = deepClone(v);
+        }
+      }
+      return result;
+    }
+    return root;
+  }
+
+  if (Array.isArray(root) && typeof head === 'number') {
+    return root.map((item, idx) => (idx === head ? duplicateAtPath(item, tail) : item));
+  }
+  if (root !== null && typeof root === 'object' && !Array.isArray(root)) {
+    const obj = root as Record<string, unknown>;
+    const k = String(head);
+    return { ...obj, [k]: duplicateAtPath(obj[k], tail) };
+  }
+  return root;
+}
+
+export function moveNodeAtPath(
+  root: unknown,
+  path: (string | number)[],
+  direction: 'up' | 'down',
+): unknown {
+  if (path.length === 0) return root;
+  const [head, ...tail] = path;
+
+  if (path.length === 1) {
+    if (Array.isArray(root) && typeof head === 'number') {
+      const targetIdx = direction === 'up' ? head - 1 : head + 1;
+      if (head < 0 || head >= root.length || targetIdx < 0 || targetIdx >= root.length) {
+        return root;
+      }
+      const next = [...root];
+      [next[head], next[targetIdx]] = [next[targetIdx], next[head]];
+      return next;
+    }
+    if (root !== null && typeof root === 'object' && !Array.isArray(root)) {
+      const entries = Object.entries(root as Record<string, unknown>);
+      const idx = entries.findIndex(([k]) => k === String(head));
+      const targetIdx = direction === 'up' ? idx - 1 : idx + 1;
+      if (idx === -1 || targetIdx < 0 || targetIdx >= entries.length) {
+        return root;
+      }
+      [entries[idx], entries[targetIdx]] = [entries[targetIdx], entries[idx]];
+      return Object.fromEntries(entries);
+    }
+    return root;
+  }
+
+  if (Array.isArray(root) && typeof head === 'number') {
+    return root.map((item, idx) => (idx === head ? moveNodeAtPath(item, tail, direction) : item));
+  }
+  if (root !== null && typeof root === 'object' && !Array.isArray(root)) {
+    const obj = root as Record<string, unknown>;
+    const k = String(head);
+    return { ...obj, [k]: moveNodeAtPath(obj[k], tail, direction) };
+  }
+  return root;
+}
+
+export function convertValueType(value: unknown, targetType: JsonValueType): unknown {
+  const currentType = getJsonValueType(value);
+  if (currentType === targetType) return value;
+
+  switch (targetType) {
+    case 'string':
+      return value === null ? '' : typeof value === 'object' ? JSON.stringify(value) : String(value);
+    case 'number': {
+      if (typeof value === 'boolean') return value ? 1 : 0;
+      const num = Number(value);
+      return Number.isFinite(num) ? num : 0;
+    }
+    case 'boolean':
+      if (typeof value === 'string') {
+        const lower = value.trim().toLowerCase();
+        if (lower === 'false' || lower === '0' || lower === '') return false;
+        return true;
+      }
+      return Boolean(value);
+    case 'null':
+      return null;
+    case 'object':
+      if (Array.isArray(value)) {
+        return Object.fromEntries(value.map((v, i) => [String(i), v]));
+      }
+      return value === undefined || value === null ? {} : { value };
+    case 'array':
+      if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
+        return Object.values(value as Record<string, unknown>);
+      }
+      return value === undefined || value === null ? [] : [value];
+    default:
+      return value;
+  }
+}
+
+export function sortNodeAtPath(
+  root: unknown,
+  path: (string | number)[],
+  order: 'asc' | 'desc' = 'asc',
+): unknown {
+  if (path.length === 0) {
+    if (Array.isArray(root)) {
+      const copy = [...root];
+      copy.sort((a, b) => {
+        const sa = typeof a === 'object' ? JSON.stringify(a) : String(a);
+        const sb = typeof b === 'object' ? JSON.stringify(b) : String(b);
+        const cmp = sa.localeCompare(sb, undefined, { numeric: true, sensitivity: 'base' });
+        return order === 'asc' ? cmp : -cmp;
+      });
+      return copy;
+    }
+    if (root !== null && typeof root === 'object') {
+      const entries = Object.entries(root as Record<string, unknown>);
+      entries.sort(([a], [b]) => (order === 'asc' ? a.localeCompare(b) : b.localeCompare(a)));
+      return Object.fromEntries(entries);
+    }
+    return root;
+  }
+
+  const [head, ...tail] = path;
+  if (Array.isArray(root) && typeof head === 'number') {
+    return root.map((item, idx) => (idx === head ? sortNodeAtPath(item, tail, order) : item));
+  }
+  if (root !== null && typeof root === 'object' && !Array.isArray(root)) {
+    const obj = root as Record<string, unknown>;
+    const k = String(head);
+    return { ...obj, [k]: sortNodeAtPath(obj[k], tail, order) };
+  }
+  return root;
+}
+
 export function parsePrimitiveInput(raw: string): unknown {
   const trimmed = raw.trim();
   if (trimmed === 'null') return null;

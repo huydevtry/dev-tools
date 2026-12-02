@@ -1,15 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import {
   addNodeAtPath,
+  convertValueType,
   deleteAtPath,
+  duplicateAtPath,
   escapeJsonString,
   formatJson,
   formatPathToJsonPath,
   minifyJson,
+  moveNodeAtPath,
   parseJsonSafe,
   parsePrimitiveInput,
   renameKeyAtPath,
   sortJsonKeys,
+  sortNodeAtPath,
   unescapeJsonString,
   updateValueAtPath,
 } from '../jsonHelpers';
@@ -74,5 +78,24 @@ describe('jsonHelpers', () => {
     expect(parsePrimitiveInput('true')).toBe(true);
     expect(parsePrimitiveInput('null')).toBeNull();
     expect(parsePrimitiveInput('hello')).toBe('hello');
+  });
+
+  it('duplicates, moves, sorts, and converts node types', () => {
+    const obj = { a: 1, b: 2 };
+    const dupObj = duplicateAtPath(obj, ['a']) as Record<string, unknown>;
+    expect(dupObj).toEqual({ a: 1, a_copy: 1, b: 2 });
+
+    const arr = ['first', 'second', 'third'];
+    expect(duplicateAtPath(arr, [0])).toEqual(['first', 'first', 'second', 'third']);
+    expect(moveNodeAtPath(arr, [2], 'up')).toEqual(['first', 'third', 'second']);
+    expect(moveNodeAtPath(arr, [0], 'down')).toEqual(['second', 'first', 'third']);
+    expect(sortNodeAtPath(['c', 'a', 'b'], [], 'asc')).toEqual(['a', 'b', 'c']);
+
+    expect(convertValueType('42', 'number')).toBe(42);
+    expect(convertValueType(123, 'string')).toBe('123');
+    expect(convertValueType('false', 'boolean')).toBe(false);
+    expect(convertValueType('hello', 'null')).toBeNull();
+    expect(convertValueType('x', 'array')).toEqual(['x']);
+    expect(convertValueType('x', 'object')).toEqual({ value: 'x' });
   });
 });

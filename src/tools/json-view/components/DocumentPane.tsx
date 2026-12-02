@@ -7,33 +7,46 @@ import {
   Copy,
   Download,
   FileCode2,
+  Globe,
   Minimize2,
   Pencil,
+  Redo2,
   Share2,
+  ShieldCheck,
   Sparkles,
   Trash2,
+  Undo2,
   Upload,
   WrapText,
+  Wrench,
 } from 'lucide-react';
+import { useUndoRedo } from '../hooks/useUndoRedo';
 import type { DiffStatus } from '../utils/jsonDiff';
 import {
   addNodeAtPath,
   deleteAtPath,
+  duplicateAtPath,
   escapeJsonString,
   formatJson,
   minifyJson,
+  moveNodeAtPath,
   parseJsonSafe,
   renameKeyAtPath,
   sortJsonKeys,
+  sortNodeAtPath,
   unescapeJsonString,
   updateValueAtPath,
   type IndentOption,
 } from '../utils/jsonHelpers';
+import { repairJsonSafe } from '../utils/jsonRepair';
 import { CodeEditorPane } from './CodeEditorPane';
+import { OpenUrlModal } from './OpenUrlModal';
 import { QueryPane } from './QueryPane';
+import { SchemaModal } from './SchemaModal';
+import { TableViewPane } from './TableViewPane';
 import { TreeViewPane } from './TreeViewPane';
 
-export type PaneMode = 'text' | 'tree' | 'query';
+export type PaneMode = 'text' | 'tree' | 'table' | 'query';
 
 interface DocumentPaneProps {
   title: string;
@@ -47,6 +60,7 @@ interface DocumentPaneProps {
   onIndentChange: (indent: IndentOption) => void;
   sampleData: unknown;
   diffMap?: Record<string, DiffStatus>;
+  activeDiffPath?: string | null;
   onShare?: () => void;
 }
 
@@ -62,24 +76,42 @@ export const DocumentPane: React.FC<DocumentPaneProps> = ({
   onIndentChange,
   sampleData,
   diffMap,
+  activeDiffPath,
   onShare,
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [editingTitle, setEditingTitle] = useState(false);
   const [draftTitle, setDraftTitle] = useState(title);
   const [copied, setCopied] = useState(false);
+  const [openUrlModal, setOpenUrlModal] = useState(false);
+  const [schemaModalOpen, setSchemaModalOpen] = useState(false);
+  const [repairError, setRepairError] = useState<string | null>(null);
+
+  const { canUndo, canRedo, pushState, undo, redo } = useUndoRedo(rawText, onRawTextChange);
 
   const parseResult = useMemo(() => parseJsonSafe(rawText), [rawText]);
 
   const applyNewData = (nextData: unknown) => {
-    onRawTextChange(JSON.stringify(nextData, null, indent));
+    setRepairError(null);
+    pushState(JSON.stringify(nextData, null, indent));
+  };
+
+  const handleRepair = () => {
+    const res = repairJsonSafe(rawText, indent);
+    if (res.ok) {
+      setRepairError(null);
+      pushState(res.repaired);
+    } else {
+      setRepairError(res.error);
+    }
   };
 
   const handleFileLoad = (file: File) => {
     const reader = new FileReader();
     reader.onload = (ev) => {
       if (typeof ev.target?.result === 'string') {
-        onRawTextChange(ev.target.result);
+        setRepairError(null);
+        pushState(ev.target.result);
       }
     };
     reader.readAsText(file);
@@ -164,9 +196,9 @@ export const DocumentPane: React.FC<DocumentPaneProps> = ({
 
       {/* Mode Switcher + Pane Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-1.5 border-b border-slate-200 bg-slate-50 px-2 py-1.5 dark:border-slate-800 dark:bg-slate-900">
-        {/* Mode Tabs: text | tree | query */}
+        {/* Mode Tabs: text | tree | table | query */}
         <div className="inline-flex rounded-md border border-slate-200 bg-white p-0.5 dark:border-slate-700 dark:bg-slate-950">
-          {(['text', 'tree', 'query'] as const).map((m) => (
+          {(['text', 'tree', 'table', 'query'] as const).map((m) => (
             <button
               key={m}
               type="button"
@@ -184,10 +216,31 @@ export const DocumentPane: React.FC<DocumentPaneProps> = ({
 
         {/* Pane Actions */}
         <div className="flex flex-wrap items-center gap-0.5">
+          <button
+            type="button"
+            onClick={undo}
+            disabled={!canUndo}
+            className={iconBtn}
+            title="Undo"
+          >
+            <Undo2 className="h-3 w-3" />
+          </button>
+          <button
+            type="button"
+            onClick={redo}
+            disabled={!canRedo}
+            className={iconBtn}
+            title="Redo"
+          >
+            <Redo2 className="h-3 w-3" />
+          </button>
+
+          <div className="mx-0.5 h-4 w-px bg-slate-200 dark:bg-slate-700" />
+
           <div className="flex items-center rounded border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-950">
             <button
               type="button"
-              onClick={() => parseResult.ok && onRawTextChange(formatJson(rawText, indent))}
+              onClick={() => parseResult.ok && pushState(formatJson(rawText, indent))}
               disabled={!parseResult.ok}
               className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[11px] font-medium text-sky-700 hover:bg-sky-50 disabled:opacity-40 dark:text-sky-400 dark:hover:bg-sky-950/50 cursor-pointer"
               title="Format JSON"
@@ -212,12 +265,22 @@ export const DocumentPane: React.FC<DocumentPaneProps> = ({
 
           <button
             type="button"
-            onClick={() => parseResult.ok && onRawTextChange(minifyJson(rawText))}
+            onClick={() => parseResult.ok && pushState(minifyJson(rawText))}
             disabled={!parseResult.ok}
             className={iconBtn}
             title="Minify JSON"
           >
             <Minimize2 className="h-3 w-3" />
+          </button>
+
+          <button
+            type="button"
+            onClick={handleRepair}
+            disabled={parseResult.empty || parseResult.ok}
+            className={`${iconBtn} text-amber-600 hover:bg-amber-50 dark:text-amber-400 dark:hover:bg-amber-950/40`}
+            title="Repair malformed JSON"
+          >
+            <Wrench className="h-3 w-3" />
           </button>
 
           <button
@@ -232,7 +295,7 @@ export const DocumentPane: React.FC<DocumentPaneProps> = ({
 
           <button
             type="button"
-            onClick={() => onRawTextChange(escapeJsonString(rawText))}
+            onClick={() => pushState(escapeJsonString(rawText))}
             className={iconBtn}
             title="Escape JSON string"
           >
@@ -243,7 +306,7 @@ export const DocumentPane: React.FC<DocumentPaneProps> = ({
             type="button"
             onClick={() => {
               try {
-                onRawTextChange(unescapeJsonString(rawText));
+                pushState(unescapeJsonString(rawText));
               } catch {
                 // ignore invalid escape
               }
@@ -256,11 +319,29 @@ export const DocumentPane: React.FC<DocumentPaneProps> = ({
 
           <button
             type="button"
-            onClick={() => onRawTextChange(JSON.stringify(sampleData, null, indent))}
+            onClick={() => setSchemaModalOpen(true)}
+            className={iconBtn}
+            title="Validate against JSON Schema"
+          >
+            <ShieldCheck className="h-3 w-3" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => applyNewData(sampleData)}
             className={iconBtn}
             title="Load sample JSON"
           >
             Sample
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setOpenUrlModal(true)}
+            className={iconBtn}
+            title="Open JSON from URL"
+          >
+            <Globe className="h-3 w-3" />
           </button>
 
           <input
@@ -321,7 +402,7 @@ export const DocumentPane: React.FC<DocumentPaneProps> = ({
 
           <button
             type="button"
-            onClick={() => onRawTextChange('')}
+            onClick={() => pushState('')}
             disabled={!rawText}
             className={`${iconBtn} hover:text-rose-600 dark:hover:text-rose-400`}
             title="Clear document"
@@ -331,15 +412,25 @@ export const DocumentPane: React.FC<DocumentPaneProps> = ({
         </div>
       </div>
 
+      {repairError && (
+        <div className="border-b border-rose-500/30 bg-rose-500/10 px-3 py-1 text-xs text-rose-700 dark:text-rose-300">
+          Repair failed: {repairError}
+        </div>
+      )}
+
       {/* Active Mode Content */}
       <div className="flex-1 overflow-hidden">
         {mode === 'text' && (
           <CodeEditorPane
             value={rawText}
-            onChange={onRawTextChange}
+            onChange={(val) => {
+              setRepairError(null);
+              pushState(val, { debounceMs: 600 });
+            }}
             theme={theme}
             parseResult={parseResult}
             onFileDrop={handleFileLoad}
+            onRepair={handleRepair}
           />
         )}
         {mode === 'tree' && (
@@ -347,6 +438,7 @@ export const DocumentPane: React.FC<DocumentPaneProps> = ({
             data={parseResult.data}
             isValid={parseResult.ok}
             diffMap={diffMap}
+            activeDiffPath={activeDiffPath}
             onUpdateValue={(path, val) =>
               applyNewData(updateValueAtPath(parseResult.data, path, val))
             }
@@ -357,10 +449,42 @@ export const DocumentPane: React.FC<DocumentPaneProps> = ({
             onAddNode={(path, key, val) =>
               applyNewData(addNodeAtPath(parseResult.data, path, key, val))
             }
+            onDuplicateNode={(path) => applyNewData(duplicateAtPath(parseResult.data, path))}
+            onMoveNode={(path, dir) => applyNewData(moveNodeAtPath(parseResult.data, path, dir))}
+            onSortNode={(path) => applyNewData(sortNodeAtPath(parseResult.data, path, 'asc'))}
           />
         )}
-        {mode === 'query' && <QueryPane data={parseResult.data} isValid={parseResult.ok} />}
+        {mode === 'table' && (
+          <TableViewPane
+            data={parseResult.data}
+            isValid={parseResult.ok}
+            onReplaceData={applyNewData}
+          />
+        )}
+        {mode === 'query' && (
+          <QueryPane
+            data={parseResult.data}
+            isValid={parseResult.ok}
+            onApplyTransform={applyNewData}
+          />
+        )}
       </div>
+
+      <OpenUrlModal
+        open={openUrlModal}
+        onClose={() => setOpenUrlModal(false)}
+        onLoaded={(text, loadedTitle) => {
+          pushState(text);
+          if (loadedTitle) onTitleChange(loadedTitle);
+        }}
+      />
+
+      <SchemaModal
+        open={schemaModalOpen}
+        onClose={() => setSchemaModalOpen(false)}
+        data={parseResult.data}
+        isValidJson={parseResult.ok}
+      />
     </div>
   );
 };
