@@ -1,6 +1,6 @@
 export const SITE_URL = 'https://prodevkit.app';
 export const SITE_NAME = 'DevTools';
-export const OG_IMAGE_URL = `${SITE_URL}/og-image.svg`;
+export const OG_IMAGE_URL = `${SITE_URL}/og-image.png`;
 
 export interface SeoMetaConfig {
   title: string;
