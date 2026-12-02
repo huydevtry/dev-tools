@@ -9,8 +9,6 @@ import { ShareModal } from './components/ShareModal';
 import { diffJson } from './utils/jsonDiff';
 import {
   parseJsonSafe,
-  SAMPLE_JSON,
-  SAMPLE_JSON_RIGHT,
   type IndentOption,
 } from './utils/jsonHelpers';
 import { extractShareIdFromPath, fetchSharedLink } from './utils/shareApi';
@@ -237,7 +235,6 @@ export function JsonViewTool({ routeParam }: ToolComponentProps) {
             theme={theme}
             indent={leftIndent}
             onIndentChange={setLeftIndent}
-            sampleData={SAMPLE_JSON}
             diffMap={diffResult?.leftMap}
             activeDiffPath={activeDiffPath}
             onShare={() => setShareTarget('left')}
@@ -270,7 +267,6 @@ export function JsonViewTool({ routeParam }: ToolComponentProps) {
             theme={theme}
             indent={rightIndent}
             onIndentChange={setRightIndent}
-            sampleData={SAMPLE_JSON_RIGHT}
             diffMap={diffResult?.rightMap}
             activeDiffPath={activeDiffPath}
             onShare={() => setShareTarget('right')}

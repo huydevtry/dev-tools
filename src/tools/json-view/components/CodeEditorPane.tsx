@@ -1,6 +1,7 @@
-import React, { useMemo, useState } from 'react';
-import CodeMirror from '@uiw/react-codemirror';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import CodeMirror, { type ReactCodeMirrorRef } from '@uiw/react-codemirror';
 import { json, jsonParseLinter } from '@codemirror/lang-json';
+import { ensureSyntaxTree, foldable, foldEffect, unfoldAll } from '@codemirror/language';
 import { linter } from '@codemirror/lint';
 import { oneDark } from '@codemirror/theme-one-dark';
 import { EditorView } from '@codemirror/view';
@@ -14,6 +15,7 @@ interface CodeEditorPaneProps {
   parseResult: ParseResult;
   onFileDrop: (file: File) => void;
   onRepair?: () => void;
+  expandSignal?: { version: number; expanded: boolean } | null;
 }
 
 export const CodeEditorPane: React.FC<CodeEditorPaneProps> = ({
@@ -23,8 +25,45 @@ export const CodeEditorPane: React.FC<CodeEditorPaneProps> = ({
   parseResult,
   onFileDrop,
   onRepair,
+  expandSignal,
 }) => {
   const [dragging, setDragging] = useState(false);
+  const editorRef = useRef<ReactCodeMirrorRef>(null);
+  const viewRef = useRef<EditorView | null>(null);
+  const lastAppliedVersionRef = useRef<number>(0);
+
+  const foldAllLevels = (view: EditorView) => {
+    const { state } = view;
+    ensureSyntaxTree(state, state.doc.length, 1000);
+    const effects = [];
+    for (let i = 1; i <= state.doc.lines; i++) {
+      const line = state.doc.line(i);
+      const range = foldable(state, line.from, line.to);
+      if (range) {
+        effects.push(foldEffect.of(range));
+      }
+    }
+    if (effects.length > 0) {
+      view.dispatch({ effects });
+    }
+  };
+
+  const applyFoldSignal = (view: EditorView, signal: { version: number; expanded: boolean }) => {
+    if (signal.version === lastAppliedVersionRef.current) return;
+    lastAppliedVersionRef.current = signal.version;
+    if (signal.expanded) {
+      unfoldAll(view);
+    } else {
+      foldAllLevels(view);
+    }
+  };
+
+  useEffect(() => {
+    if (!expandSignal) return;
+    const view = viewRef.current ?? editorRef.current?.view;
+    if (!view) return;
+    applyFoldSignal(view, expandSignal);
+  }, [expandSignal]);
 
   const extensions = useMemo(() => {
     const baseLinter = jsonParseLinter();
@@ -57,12 +96,19 @@ export const CodeEditorPane: React.FC<CodeEditorPaneProps> = ({
 
       <div className="relative flex-1 overflow-hidden">
         <CodeMirror
+          ref={editorRef}
           value={value}
           height="100%"
           className="h-full"
           theme={theme === 'dark' ? oneDark : 'light'}
           extensions={extensions}
           onChange={onChange}
+          onCreateEditor={(view) => {
+            viewRef.current = view;
+            if (expandSignal) {
+              applyFoldSignal(view, expandSignal);
+            }
+          }}
           basicSetup={{
             lineNumbers: true,
             foldGutter: true,

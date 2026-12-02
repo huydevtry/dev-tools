@@ -42,7 +42,6 @@ export const TOOL_SEO_ENTRIES: Record<string, ToolSeoEntry> = {
       'JSON Minifier & Key Sorter',
       'Interactive Tree View & Table Mode (CSV Import/Export)',
       'JMESPath, JSONPath & Filter/Sort Transform',
-      'JSON Schema Validation',
       'Side-by-Side JSON Diff Compare with Navigation',
       'Encrypted Shortlink Sharing',
     ],

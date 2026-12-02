@@ -8,8 +8,6 @@ import {
   ChevronRight,
   Copy,
   CopyPlus,
-  FolderOpen,
-  FolderClosed,
   Pencil,
   Plus,
   Search,
@@ -31,6 +29,7 @@ interface TreeViewPaneProps {
   isValid: boolean;
   diffMap?: Record<string, DiffStatus>;
   activeDiffPath?: string | null;
+  expandSignal?: { version: number; expanded: boolean } | null;
   onUpdateValue: (path: (string | number)[], newValue: unknown) => void;
   onRenameKey: (path: (string | number)[], newKey: string) => void;
   onDeleteNode: (path: (string | number)[]) => void;
@@ -54,7 +53,9 @@ interface TreeNodeProps {
   value: unknown;
   path: (string | number)[];
   depth: number;
-  expandSignal: { version: number; expanded: boolean } | null;
+  defaultExpanded: boolean | null;
+  manualOverrides: Record<string, boolean>;
+  onToggleNode: (jsonPath: string, nextOpen: boolean) => void;
   forceExpand: boolean;
   searchTerm: string;
   diffMap?: Record<string, DiffStatus>;
@@ -83,7 +84,9 @@ const TreeNode: React.FC<TreeNodeProps> = ({
   value,
   path,
   depth,
-  expandSignal,
+  defaultExpanded,
+  manualOverrides,
+  onToggleNode,
   forceExpand,
   searchTerm,
   diffMap,
@@ -100,15 +103,6 @@ const TreeNode: React.FC<TreeNodeProps> = ({
   const rowRef = useRef<HTMLDivElement>(null);
   const valueType = getJsonValueType(value);
   const isContainer = valueType === 'object' || valueType === 'array';
-  const [expanded, setExpanded] = useState(depth < 2);
-  const [lastSignalVersion, setLastSignalVersion] = useState<number>(0);
-
-  if (expandSignal && expandSignal.version !== lastSignalVersion) {
-    setLastSignalVersion(expandSignal.version);
-    setExpanded(expandSignal.expanded);
-  }
-
-  const isOpen = forceExpand || expanded;
 
   const [editingValue, setEditingValue] = useState(false);
   const [draftValue, setDraftValue] = useState('');
@@ -117,7 +111,7 @@ const TreeNode: React.FC<TreeNodeProps> = ({
   const [addingChild, setAddingChild] = useState(false);
   const [newChildKey, setNewChildKey] = useState('');
   const [newChildVal, setNewChildVal] = useState('');
-  const [copiedPath, setCopiedPath] = useState(false);
+  const [copiedValue, setCopiedValue] = useState(false);
 
   const jsonPath = useMemo(() => formatPathToJsonPath(path), [path]);
   const diffStatus = diffMap?.[jsonPath];
@@ -127,7 +121,14 @@ const TreeNode: React.FC<TreeNodeProps> = ({
       activeDiffPath !== jsonPath &&
       (jsonPath === '$' || activeDiffPath.startsWith(jsonPath + '.') || activeDiffPath.startsWith(jsonPath + '[')),
   );
-  const isNodeOpen = isOpen || diffStatus === 'ancestor' || isActiveDiffAncestor;
+
+  const baseExpanded = defaultExpanded !== null ? defaultExpanded : depth < 2;
+  const isManuallySet = Object.prototype.hasOwnProperty.call(manualOverrides, jsonPath);
+  const isOpen = forceExpand || (isManuallySet ? manualOverrides[jsonPath] : baseExpanded);
+  const isNodeOpen =
+    isOpen ||
+    (defaultExpanded !== false && diffStatus === 'ancestor') ||
+    isActiveDiffAncestor;
 
   useEffect(() => {
     if (isActiveDiff && rowRef.current) {
@@ -171,10 +172,16 @@ const TreeNode: React.FC<TreeNodeProps> = ({
     );
   };
 
-  const handleCopyPath = () => {
-    navigator.clipboard.writeText(jsonPath);
-    setCopiedPath(true);
-    setTimeout(() => setCopiedPath(false), 1200);
+  const handleCopyValue = () => {
+    const textToCopy =
+      typeof value === 'string'
+        ? value
+        : value === null || typeof value !== 'object'
+          ? String(value)
+          : JSON.stringify(value, null, 2);
+    navigator.clipboard.writeText(textToCopy);
+    setCopiedValue(true);
+    setTimeout(() => setCopiedValue(false), 1200);
   };
 
   const commitValueEdit = () => {
@@ -196,7 +203,7 @@ const TreeNode: React.FC<TreeNodeProps> = ({
     setNewChildKey('');
     setNewChildVal('');
     setAddingChild(false);
-    setExpanded(true);
+    onToggleNode(jsonPath, true);
   };
 
   const renderPrimitivePreview = () => {
@@ -220,7 +227,7 @@ const TreeNode: React.FC<TreeNodeProps> = ({
         {isContainer ? (
           <button
             type="button"
-            onClick={() => setExpanded((e) => !e)}
+            onClick={() => onToggleNode(jsonPath, !isNodeOpen)}
             className="flex h-4 w-4 shrink-0 items-center justify-center rounded text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
             aria-label={isNodeOpen ? 'Collapse' : 'Expand'}
           >
@@ -271,7 +278,7 @@ const TreeNode: React.FC<TreeNodeProps> = ({
         {isContainer ? (
           <button
             type="button"
-            onClick={() => setExpanded((e) => !e)}
+            onClick={() => onToggleNode(jsonPath, !isNodeOpen)}
             className="inline-flex items-center gap-1.5 text-xs text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 cursor-pointer"
           >
             <span className={TYPE_BADGE_STYLES[valueType]}>
@@ -353,11 +360,11 @@ const TreeNode: React.FC<TreeNodeProps> = ({
 
           <button
             type="button"
-            onClick={handleCopyPath}
+            onClick={handleCopyValue}
             className="rounded p-1 text-slate-400 hover:bg-slate-200 hover:text-slate-700 dark:hover:bg-slate-700 dark:hover:text-slate-200 cursor-pointer"
-            title={`Copy path: ${jsonPath}`}
+            title="Copy value"
           >
-            {copiedPath ? (
+            {copiedValue ? (
               <Check className="h-3 w-3 text-emerald-500" />
             ) : (
               <Copy className="h-3 w-3" />
@@ -497,7 +504,9 @@ const TreeNode: React.FC<TreeNodeProps> = ({
               value={v}
               path={[...path, k]}
               depth={depth + 1}
-              expandSignal={expandSignal}
+              defaultExpanded={defaultExpanded}
+              manualOverrides={manualOverrides}
+              onToggleNode={onToggleNode}
               forceExpand={forceExpand}
               searchTerm={searchTerm}
               diffMap={diffMap}
@@ -523,6 +532,7 @@ export const TreeViewPane: React.FC<TreeViewPaneProps> = ({
   isValid,
   diffMap,
   activeDiffPath,
+  expandSignal = null,
   onUpdateValue,
   onRenameKey,
   onDeleteNode,
@@ -533,9 +543,22 @@ export const TreeViewPane: React.FC<TreeViewPaneProps> = ({
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [typeFilter, setTypeFilter] = useState<JsonValueType | 'all'>('all');
-  const [expandSignal, setExpandSignal] = useState<{ version: number; expanded: boolean } | null>(
-    null,
-  );
+  const [manualOverrides, setManualOverrides] = useState<Record<string, boolean>>({});
+  const lastSignalVersionRef = useRef<number>(0);
+
+  const signalVersion = expandSignal?.version ?? 0;
+  useEffect(() => {
+    if (signalVersion !== lastSignalVersionRef.current) {
+      lastSignalVersionRef.current = signalVersion;
+      setManualOverrides({});
+    }
+  }, [signalVersion]);
+
+  const handleToggleNode = (jsonPath: string, nextOpen: boolean) => {
+    setManualOverrides((prev) => ({ ...prev, [jsonPath]: nextOpen }));
+  };
+
+  const defaultExpanded = expandSignal ? expandSignal.expanded : null;
 
   const isFiltering = searchTerm.trim() !== '' || typeFilter !== 'all';
 
@@ -585,29 +608,6 @@ export const TreeViewPane: React.FC<TreeViewPaneProps> = ({
           <option value="boolean">Boolean</option>
           <option value="null">Null</option>
         </select>
-
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={() => setExpandSignal((s) => ({ version: (s?.version ?? 0) + 1, expanded: true }))}
-            className="inline-flex items-center gap-1 rounded border border-slate-200 bg-white px-2 py-1 text-[11px] text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer"
-            title="Expand all nodes"
-          >
-            <FolderOpen className="h-3 w-3" />
-            Expand
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              setExpandSignal((s) => ({ version: (s?.version ?? 0) + 1, expanded: false }))
-            }
-            className="inline-flex items-center gap-1 rounded border border-slate-200 bg-white px-2 py-1 text-[11px] text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer"
-            title="Collapse all nodes"
-          >
-            <FolderClosed className="h-3 w-3" />
-            Collapse
-          </button>
-        </div>
       </div>
 
       {/* Tree Content */}
@@ -626,7 +626,9 @@ export const TreeViewPane: React.FC<TreeViewPaneProps> = ({
             value={filteredResult.data}
             path={[]}
             depth={0}
-            expandSignal={expandSignal}
+            defaultExpanded={defaultExpanded}
+            manualOverrides={manualOverrides}
+            onToggleNode={handleToggleNode}
             forceExpand={isFiltering}
             searchTerm={searchTerm}
             diffMap={diffMap}

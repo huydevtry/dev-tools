@@ -6,18 +6,15 @@ import {
   CheckCircle2,
   Copy,
   Download,
-  FileCode2,
-  Globe,
+  FoldVertical,
   Minimize2,
   Pencil,
   Redo2,
   Share2,
-  ShieldCheck,
-  Sparkles,
   Trash2,
   Undo2,
+  UnfoldVertical,
   Upload,
-  WrapText,
   Wrench,
 } from 'lucide-react';
 import { useUndoRedo } from '../hooks/useUndoRedo';
@@ -26,7 +23,6 @@ import {
   addNodeAtPath,
   deleteAtPath,
   duplicateAtPath,
-  escapeJsonString,
   formatJson,
   minifyJson,
   moveNodeAtPath,
@@ -34,15 +30,12 @@ import {
   renameKeyAtPath,
   sortJsonKeys,
   sortNodeAtPath,
-  unescapeJsonString,
   updateValueAtPath,
   type IndentOption,
 } from '../utils/jsonHelpers';
 import { repairJsonSafe } from '../utils/jsonRepair';
 import { CodeEditorPane } from './CodeEditorPane';
-import { OpenUrlModal } from './OpenUrlModal';
 import { QueryPane } from './QueryPane';
-import { SchemaModal } from './SchemaModal';
 import { TableViewPane } from './TableViewPane';
 import { TreeViewPane } from './TreeViewPane';
 
@@ -58,7 +51,6 @@ interface DocumentPaneProps {
   theme: 'dark' | 'light';
   indent: IndentOption;
   onIndentChange: (indent: IndentOption) => void;
-  sampleData: unknown;
   diffMap?: Record<string, DiffStatus>;
   activeDiffPath?: string | null;
   onShare?: () => void;
@@ -73,8 +65,7 @@ export const DocumentPane: React.FC<DocumentPaneProps> = ({
   onModeChange,
   theme,
   indent,
-  onIndentChange,
-  sampleData,
+  onIndentChange: _onIndentChange,
   diffMap,
   activeDiffPath,
   onShare,
@@ -83,9 +74,10 @@ export const DocumentPane: React.FC<DocumentPaneProps> = ({
   const [editingTitle, setEditingTitle] = useState(false);
   const [draftTitle, setDraftTitle] = useState(title);
   const [copied, setCopied] = useState(false);
-  const [openUrlModal, setOpenUrlModal] = useState(false);
-  const [schemaModalOpen, setSchemaModalOpen] = useState(false);
   const [repairError, setRepairError] = useState<string | null>(null);
+  const [expandSignal, setExpandSignal] = useState<{ version: number; expanded: boolean } | null>(
+    null,
+  );
 
   const { canUndo, canRedo, pushState, undo, redo } = useUndoRedo(rawText, onRawTextChange);
 
@@ -237,31 +229,51 @@ export const DocumentPane: React.FC<DocumentPaneProps> = ({
 
           <div className="mx-0.5 h-4 w-px bg-slate-200 dark:bg-slate-700" />
 
-          <div className="flex items-center rounded border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-950">
-            <button
-              type="button"
-              onClick={() => parseResult.ok && pushState(formatJson(rawText, indent))}
-              disabled={!parseResult.ok}
-              className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[11px] font-medium text-sky-700 hover:bg-sky-50 disabled:opacity-40 dark:text-sky-400 dark:hover:bg-sky-950/50 cursor-pointer"
-              title="Format JSON"
+          <button
+            type="button"
+            onClick={() => parseResult.ok && pushState(formatJson(rawText, 2))}
+            disabled={!parseResult.ok}
+            className={iconBtn}
+            title="Format JSON (2 spaces)"
+          >
+            <svg
+              viewBox="0 0 16 16"
+              fill="currentColor"
+              className="h-3 w-3"
+              aria-hidden="true"
             >
-              <Sparkles className="h-3 w-3" />
-              Format
-            </button>
-            <select
-              aria-label="Indentation"
-              value={indent === '\t' ? 'tab' : String(indent)}
-              onChange={(e) => {
-                const v = e.target.value;
-                onIndentChange(v === 'tab' ? '\t' : (Number(v) as 2 | 4));
-              }}
-              className="border-l border-slate-200 bg-transparent px-1 py-0.5 text-[10px] text-slate-600 outline-none dark:border-slate-700 dark:text-slate-300 cursor-pointer"
-            >
-              <option value="2" className="dark:bg-slate-900">2</option>
-              <option value="4" className="dark:bg-slate-900">4</option>
-              <option value="tab" className="dark:bg-slate-900">Tab</option>
-            </select>
-          </div>
+              <rect x="1" y="1.5" width="9" height="2" rx="0.6" />
+              <rect x="4" y="5" width="8.5" height="2" rx="0.6" />
+              <rect x="4" y="8.5" width="7" height="2" rx="0.6" />
+              <rect x="1" y="12" width="7" height="2" rx="0.6" />
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            onClick={() =>
+              setExpandSignal((s) => ({ version: (s?.version ?? 0) + 1, expanded: true }))
+            }
+            disabled={(mode !== 'text' && mode !== 'tree') || !rawText}
+            className={iconBtn}
+            title="Expand all"
+            aria-label="Expand all"
+          >
+            <UnfoldVertical className="h-3 w-3" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() =>
+              setExpandSignal((s) => ({ version: (s?.version ?? 0) + 1, expanded: false }))
+            }
+            disabled={(mode !== 'text' && mode !== 'tree') || !rawText}
+            className={iconBtn}
+            title="Collapse all"
+            aria-label="Collapse all"
+          >
+            <FoldVertical className="h-3 w-3" />
+          </button>
 
           <button
             type="button"
@@ -291,57 +303,6 @@ export const DocumentPane: React.FC<DocumentPaneProps> = ({
             title="Sort keys alphabetically"
           >
             <ArrowDownAZ className="h-3 w-3" />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => pushState(escapeJsonString(rawText))}
-            className={iconBtn}
-            title="Escape JSON string"
-          >
-            <WrapText className="h-3 w-3" />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              try {
-                pushState(unescapeJsonString(rawText));
-              } catch {
-                // ignore invalid escape
-              }
-            }}
-            className={iconBtn}
-            title="Unescape JSON string"
-          >
-            <FileCode2 className="h-3 w-3" />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setSchemaModalOpen(true)}
-            className={iconBtn}
-            title="Validate against JSON Schema"
-          >
-            <ShieldCheck className="h-3 w-3" />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => applyNewData(sampleData)}
-            className={iconBtn}
-            title="Load sample JSON"
-          >
-            Sample
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setOpenUrlModal(true)}
-            className={iconBtn}
-            title="Open JSON from URL"
-          >
-            <Globe className="h-3 w-3" />
           </button>
 
           <input
@@ -431,6 +392,7 @@ export const DocumentPane: React.FC<DocumentPaneProps> = ({
             parseResult={parseResult}
             onFileDrop={handleFileLoad}
             onRepair={handleRepair}
+            expandSignal={expandSignal}
           />
         )}
         {mode === 'tree' && (
@@ -439,6 +401,7 @@ export const DocumentPane: React.FC<DocumentPaneProps> = ({
             isValid={parseResult.ok}
             diffMap={diffMap}
             activeDiffPath={activeDiffPath}
+            expandSignal={expandSignal}
             onUpdateValue={(path, val) =>
               applyNewData(updateValueAtPath(parseResult.data, path, val))
             }
@@ -469,22 +432,6 @@ export const DocumentPane: React.FC<DocumentPaneProps> = ({
           />
         )}
       </div>
-
-      <OpenUrlModal
-        open={openUrlModal}
-        onClose={() => setOpenUrlModal(false)}
-        onLoaded={(text, loadedTitle) => {
-          pushState(text);
-          if (loadedTitle) onTitleChange(loadedTitle);
-        }}
-      />
-
-      <SchemaModal
-        open={schemaModalOpen}
-        onClose={() => setSchemaModalOpen(false)}
-        data={parseResult.data}
-        isValidJson={parseResult.ok}
-      />
     </div>
   );
 };
