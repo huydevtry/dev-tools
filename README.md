@@ -2,7 +2,7 @@
 
 A fast, privacy-first suite of developer utilities built with React 19, TypeScript, Vite, and Tailwind CSS v4, deployed on **Cloudflare Workers**.
 
-**Live Demo:** https://dev.ndh.id.vn
+**Live Demo:** https://prodevkit.app
 
 ## Included Tools
 
