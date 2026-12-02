@@ -22,7 +22,13 @@ describe('jsonHelpers', () => {
 
     const invalid = parseJsonSafe('{\n  "a": \n}');
     expect(invalid.ok).toBe(false);
+    expect(invalid.empty).toBeUndefined();
     expect(invalid.error).toBeTruthy();
+
+    const empty = parseJsonSafe('   \n  ');
+    expect(empty.ok).toBe(false);
+    expect(empty.empty).toBe(true);
+    expect(empty.error).toBeUndefined();
   });
 
   it('formats and minifies JSON', () => {

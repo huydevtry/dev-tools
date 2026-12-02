@@ -10,6 +10,7 @@ export type JsonValueType =
 
 export interface ParseResult {
   ok: boolean;
+  empty?: boolean;
   data?: unknown;
   error?: string;
   line?: number;
@@ -38,7 +39,7 @@ function positionToLineCol(text: string, pos: number): { line: number; column: n
 
 export function parseJsonSafe(raw: string): ParseResult {
   if (!raw.trim()) {
-    return { ok: false, error: 'Empty input', line: 1, column: 1 };
+    return { ok: false, empty: true };
   }
   try {
     const data = JSON.parse(raw);

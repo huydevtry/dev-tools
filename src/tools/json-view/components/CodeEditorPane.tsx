@@ -24,10 +24,14 @@ export const CodeEditorPane: React.FC<CodeEditorPaneProps> = ({
 }) => {
   const [dragging, setDragging] = useState(false);
 
-  const extensions = useMemo(
-    () => [json(), linter(jsonParseLinter()), EditorView.lineWrapping],
-    [],
-  );
+  const extensions = useMemo(() => {
+    const baseLinter = jsonParseLinter();
+    const emptyAwareLinter = linter((view) => {
+      if (!view.state.doc.toString().trim()) return [];
+      return baseLinter(view);
+    });
+    return [json(), emptyAwareLinter, EditorView.lineWrapping];
+  }, []);
 
   return (
     <div

@@ -144,20 +144,21 @@ export const DocumentPane: React.FC<DocumentPaneProps> = ({
         </div>
 
         <div className="flex items-center gap-1.5">
-          {parseResult.ok ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-medium text-white">
-              <CheckCircle2 className="h-3 w-3" />
-              Valid
-            </span>
-          ) : (
-            <span
-              className="inline-flex items-center gap-1 rounded-full bg-rose-500/90 px-2 py-0.5 text-[11px] font-medium text-white"
-              title={parseResult.error}
-            >
-              <AlertCircle className="h-3 w-3" />
-              {parseResult.line ? `Ln ${parseResult.line}:${parseResult.column ?? 1}` : 'Invalid'}
-            </span>
-          )}
+          {!parseResult.empty &&
+            (parseResult.ok ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-medium text-white">
+                <CheckCircle2 className="h-3 w-3" />
+                Valid
+              </span>
+            ) : (
+              <span
+                className="inline-flex items-center gap-1 rounded-full bg-rose-500/90 px-2 py-0.5 text-[11px] font-medium text-white"
+                title={parseResult.error}
+              >
+                <AlertCircle className="h-3 w-3" />
+                {parseResult.line ? `Ln ${parseResult.line}:${parseResult.column ?? 1}` : 'Invalid'}
+              </span>
+            ))}
         </div>
       </div>
 

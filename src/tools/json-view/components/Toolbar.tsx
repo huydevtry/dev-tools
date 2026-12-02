@@ -81,22 +81,23 @@ export const Toolbar: React.FC<ToolbarProps> = ({
         </div>
 
         {/* Validity Badge */}
-        {parseResult.ok ? (
-          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
-            <CheckCircle2 className="h-3.5 w-3.5" />
-            Valid JSON
-          </span>
-        ) : (
-          <span
-            className="inline-flex items-center gap-1 rounded-full bg-rose-500/10 px-2.5 py-0.5 text-xs font-medium text-rose-700 dark:text-rose-400"
-            title={parseResult.error}
-          >
-            <AlertCircle className="h-3.5 w-3.5" />
-            {parseResult.line
-              ? `Error Ln ${parseResult.line}, Col ${parseResult.column ?? 1}`
-              : 'Invalid JSON'}
-          </span>
-        )}
+        {!parseResult.empty &&
+          (parseResult.ok ? (
+            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              Valid JSON
+            </span>
+          ) : (
+            <span
+              className="inline-flex items-center gap-1 rounded-full bg-rose-500/10 px-2.5 py-0.5 text-xs font-medium text-rose-700 dark:text-rose-400"
+              title={parseResult.error}
+            >
+              <AlertCircle className="h-3.5 w-3.5" />
+              {parseResult.line
+                ? `Error Ln ${parseResult.line}, Col ${parseResult.column ?? 1}`
+                : 'Invalid JSON'}
+            </span>
+          ))}
 
         <span className="hidden text-xs text-slate-500 dark:text-slate-400 sm:inline">
           {lineCount} lines · {charCount.toLocaleString()} chars
