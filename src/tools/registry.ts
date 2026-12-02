@@ -1,5 +1,5 @@
 import { lazy } from 'react';
-import { Binary, Braces, Fingerprint, KeyRound, Send } from 'lucide-react';
+import { Binary, Braces, Fingerprint, KeyRound, Send, Type } from 'lucide-react';
 import type {
   ToolCategoryId,
   ToolCategoryMeta,
@@ -94,6 +94,18 @@ export const TOOLS: ToolDefinition[] = [
     icon: KeyRound,
     badge: 'new',
     component: lazy(() => import('./jwt-debugger')),
+  },
+  {
+    id: 'character-counter',
+    name: 'Character Counter',
+    shortName: 'Char Counter',
+    description:
+      'Count characters, words, lines, paragraphs, and UTF-8 bytes in real time.',
+    category: 'text',
+    keywords: ['character', 'counter', 'length', 'word', 'line', 'byte', 'utf8', 'text', 'string'],
+    icon: Type,
+    badge: 'new',
+    component: lazy(() => import('./character-counter')),
   },
 ];
 

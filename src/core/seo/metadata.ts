@@ -139,6 +139,27 @@ export const TOOL_SEO_ENTRIES: Record<string, ToolSeoEntry> = {
       'Registered Claims & Expiration Timestamp Inspector',
     ],
   },
+  'character-counter': {
+    id: 'character-counter',
+    name: 'Character Counter',
+    title: 'Online Character Counter — Words, Lines & UTF-8 Byte Size | DevTools',
+    description:
+      'Count characters (with and without spaces), words, lines, paragraphs, and UTF-8 byte size in real time. Supports Unicode and emojis 100% locally.',
+    keywords: [
+      'character counter',
+      'string length counter',
+      'word counter',
+      'utf8 byte counter',
+      'line counter',
+      'text statistics',
+    ],
+    features: [
+      'Real-Time Unicode Grapheme & UTF-16 Character Count',
+      'Characters Without Spaces Counter',
+      'Word, Line & Paragraph Counter',
+      'UTF-8 Byte Size Calculator',
+    ],
+  },
 };
 
 export const HOME_SEO: SeoMetaConfig = {
