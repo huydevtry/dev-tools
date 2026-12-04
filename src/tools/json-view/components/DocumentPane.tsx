@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useRef, useState } from 'react';
 import {
   AlertCircle,
   ArrowDownAZ,
@@ -7,6 +7,7 @@ import {
   Copy,
   Download,
   FoldVertical,
+  Loader2,
   Minimize2,
   Pencil,
   Redo2,
@@ -27,18 +28,33 @@ import {
   formatJson,
   minifyJson,
   moveNodeAtPath,
-  parseJsonSafe,
   renameKeyAtPath,
   sortJsonKeys,
   sortNodeAtPath,
   updateValueAtPath,
   type IndentOption,
+  type ParseResult,
 } from '../utils/jsonHelpers';
-import { repairJsonSafe } from '../utils/jsonRepair';
 import { CodeEditorPane } from './CodeEditorPane';
-import { QueryPane } from './QueryPane';
-import { TableViewPane } from './TableViewPane';
-import { TreeViewPane } from './TreeViewPane';
+
+const TreeViewPane = lazy(() =>
+  import('./TreeViewPane').then((m) => ({ default: m.TreeViewPane })),
+);
+const TableViewPane = lazy(() =>
+  import('./TableViewPane').then((m) => ({ default: m.TableViewPane })),
+);
+const QueryPane = lazy(() =>
+  import('./QueryPane').then((m) => ({ default: m.QueryPane })),
+);
+
+function PaneLoadingFallback() {
+  return (
+    <div className="flex h-full items-center justify-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+      <Loader2 className="h-4 w-4 animate-spin text-emerald-500" />
+      <span>Loading view...</span>
+    </div>
+  );
+}
 
 export type PaneMode = 'text' | 'tree' | 'table' | 'query';
 
@@ -47,6 +63,7 @@ interface DocumentPaneProps {
   onTitleChange: (title: string) => void;
   rawText: string;
   onRawTextChange: (text: string) => void;
+  parseResult: ParseResult;
   mode: PaneMode;
   onModeChange: (mode: PaneMode) => void;
   theme: 'dark' | 'light';
@@ -62,6 +79,7 @@ export const DocumentPane: React.FC<DocumentPaneProps> = ({
   onTitleChange,
   rawText,
   onRawTextChange,
+  parseResult,
   mode,
   onModeChange,
   theme,
@@ -82,14 +100,13 @@ export const DocumentPane: React.FC<DocumentPaneProps> = ({
 
   const { canUndo, canRedo, pushState, undo, redo } = useUndoRedo(rawText, onRawTextChange);
 
-  const parseResult = useMemo(() => parseJsonSafe(rawText), [rawText]);
-
   const applyNewData = (nextData: unknown) => {
     setRepairError(null);
     pushState(JSON.stringify(nextData, null, indent));
   };
 
-  const handleRepair = () => {
+  const handleRepair = async () => {
+    const { repairJsonSafe } = await import('../utils/jsonRepair');
     const res = repairJsonSafe(rawText, indent);
     if (res.ok) {
       setRepairError(null);
@@ -397,41 +414,47 @@ export const DocumentPane: React.FC<DocumentPaneProps> = ({
           />
         )}
         {mode === 'tree' && (
-          <TreeViewPane
-            data={parseResult.data}
-            isValid={parseResult.ok}
-            diffMap={diffMap}
-            activeDiffPath={activeDiffPath}
-            expandSignal={expandSignal}
-            onUpdateValue={(path, val) =>
-              applyNewData(updateValueAtPath(parseResult.data, path, val))
-            }
-            onRenameKey={(path, newKey) =>
-              applyNewData(renameKeyAtPath(parseResult.data, path, newKey))
-            }
-            onDeleteNode={(path) => applyNewData(deleteAtPath(parseResult.data, path))}
-            onAddNode={(path, key, val) =>
-              applyNewData(addNodeAtPath(parseResult.data, path, key, val))
-            }
-            onDuplicateNode={(path) => applyNewData(duplicateAtPath(parseResult.data, path))}
-            onMoveNode={(path, dir) => applyNewData(moveNodeAtPath(parseResult.data, path, dir))}
-            onSortNode={(path) => applyNewData(sortNodeAtPath(parseResult.data, path, 'asc'))}
-            onExtractValue={(val) => applyNewData(extractJsonValue(val))}
-          />
+          <Suspense fallback={<PaneLoadingFallback />}>
+            <TreeViewPane
+              data={parseResult.data}
+              isValid={parseResult.ok}
+              diffMap={diffMap}
+              activeDiffPath={activeDiffPath}
+              expandSignal={expandSignal}
+              onUpdateValue={(path, val) =>
+                applyNewData(updateValueAtPath(parseResult.data, path, val))
+              }
+              onRenameKey={(path, newKey) =>
+                applyNewData(renameKeyAtPath(parseResult.data, path, newKey))
+              }
+              onDeleteNode={(path) => applyNewData(deleteAtPath(parseResult.data, path))}
+              onAddNode={(path, key, val) =>
+                applyNewData(addNodeAtPath(parseResult.data, path, key, val))
+              }
+              onDuplicateNode={(path) => applyNewData(duplicateAtPath(parseResult.data, path))}
+              onMoveNode={(path, dir) => applyNewData(moveNodeAtPath(parseResult.data, path, dir))}
+              onSortNode={(path) => applyNewData(sortNodeAtPath(parseResult.data, path, 'asc'))}
+              onExtractValue={(val) => applyNewData(extractJsonValue(val))}
+            />
+          </Suspense>
         )}
         {mode === 'table' && (
-          <TableViewPane
-            data={parseResult.data}
-            isValid={parseResult.ok}
-            onReplaceData={applyNewData}
-          />
+          <Suspense fallback={<PaneLoadingFallback />}>
+            <TableViewPane
+              data={parseResult.data}
+              isValid={parseResult.ok}
+              onReplaceData={applyNewData}
+            />
+          </Suspense>
         )}
         {mode === 'query' && (
-          <QueryPane
-            data={parseResult.data}
-            isValid={parseResult.ok}
-            onApplyTransform={applyNewData}
-          />
+          <Suspense fallback={<PaneLoadingFallback />}>
+            <QueryPane
+              data={parseResult.data}
+              isValid={parseResult.ok}
+              onApplyTransform={applyNewData}
+            />
+          </Suspense>
         )}
       </div>
     </div>

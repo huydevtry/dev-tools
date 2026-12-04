@@ -13,6 +13,7 @@ import {
   TOOLS,
   getToolById,
   getToolsByCategory,
+  prefetchTool,
 } from '../../tools/registry';
 import type { ToolDefinition } from '../../core/types/tool';
 
@@ -43,6 +44,8 @@ function SidebarToolItem({
     >
       <a
         href={`/tools/${tool.id}`}
+        onMouseEnter={() => prefetchTool(tool.id)}
+        onFocus={() => prefetchTool(tool.id)}
         onClick={(e) => {
           if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
             e.preventDefault();

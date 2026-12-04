@@ -1,10 +1,32 @@
-import { lazy } from 'react';
+import { lazy, type ComponentType } from 'react';
 import { Binary, Braces, Fingerprint, KeyRound, Send, Type } from 'lucide-react';
 import type {
   ToolCategoryId,
   ToolCategoryMeta,
+  ToolComponentProps,
   ToolDefinition,
 } from '../core/types/tool';
+
+type ToolModule = { default: ComponentType<ToolComponentProps> };
+
+const TOOL_LOADERS: Record<string, () => Promise<ToolModule>> = {
+  'json-view': () => import('./json-view'),
+  'base64-url': () => import('./base64-url'),
+  'uuid-hash': () => import('./uuid-hash'),
+  'api-tester': () => import('./api-tester'),
+  'jwt-debugger': () => import('./jwt-debugger'),
+  'character-counter': () => import('./character-counter'),
+};
+
+const prefetchedTools = new Set<string>();
+
+export function prefetchTool(id: string): void {
+  if (prefetchedTools.has(id)) return;
+  const loader = TOOL_LOADERS[id];
+  if (!loader) return;
+  prefetchedTools.add(id);
+  void loader();
+}
 
 export const TOOL_CATEGORIES: ToolCategoryMeta[] = [
   {
@@ -45,7 +67,7 @@ export const TOOLS: ToolDefinition[] = [
     keywords: ['json', 'formatter', 'beautify', 'minify', 'tree', 'diff', 'compare', 'jsonpath', 'share'],
     icon: Braces,
     badge: 'popular',
-    component: lazy(() => import('./json-view')),
+    component: lazy(TOOL_LOADERS['json-view']),
   },
   {
     id: 'base64-url',
@@ -57,7 +79,7 @@ export const TOOLS: ToolDefinition[] = [
     keywords: ['base64', 'base64url', 'url', 'encode', 'decode', 'utf8', 'percent', 'file', 'image', 'data-uri'],
     icon: Binary,
     badge: 'new',
-    component: lazy(() => import('./base64-url')),
+    component: lazy(TOOL_LOADERS['base64-url']),
   },
   {
     id: 'uuid-hash',
@@ -69,7 +91,7 @@ export const TOOLS: ToolDefinition[] = [
     keywords: ['uuid', 'guid', 'hash', 'md5', 'sha256', 'sha512', 'sha1', 'crypto', 'digest', 'file', 'checksum'],
     icon: Fingerprint,
     badge: 'new',
-    component: lazy(() => import('./uuid-hash')),
+    component: lazy(TOOL_LOADERS['uuid-hash']),
   },
   {
     id: 'api-tester',
@@ -81,7 +103,7 @@ export const TOOLS: ToolDefinition[] = [
     keywords: ['api', 'http', 'rest', 'fetch', 'postman', 'reqbin', 'curl', 'request', 'proxy'],
     icon: Send,
     badge: 'new',
-    component: lazy(() => import('./api-tester')),
+    component: lazy(TOOL_LOADERS['api-tester']),
   },
   {
     id: 'jwt-debugger',
@@ -93,7 +115,7 @@ export const TOOLS: ToolDefinition[] = [
     keywords: ['jwt', 'json web token', 'jws', 'decode', 'encode', 'verify', 'hs256', 'rs256', 'es256', 'bearer'],
     icon: KeyRound,
     badge: 'new',
-    component: lazy(() => import('./jwt-debugger')),
+    component: lazy(TOOL_LOADERS['jwt-debugger']),
   },
   {
     id: 'character-counter',
@@ -105,7 +127,7 @@ export const TOOLS: ToolDefinition[] = [
     keywords: ['character', 'counter', 'length', 'word', 'line', 'byte', 'utf8', 'text', 'string'],
     icon: Type,
     badge: 'new',
-    component: lazy(() => import('./character-counter')),
+    component: lazy(TOOL_LOADERS['character-counter']),
   },
 ];
 

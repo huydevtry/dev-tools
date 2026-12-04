@@ -82,7 +82,8 @@ src/
 
 ### Quality & Verification
 13. **Pure Logic + Unit Tests**: Extract non-trivial parsing, encoding, formatting, or diffing logic into pure functions under `src/tools/<tool-id>/utils/` and write Vitest unit tests in `__tests__/`.
-14. **Mandatory Checks**: Before finishing any change, run:
+14. **Dependency & Dead-Code Hygiene**: Always audit and clean up unused npm packages in `package.json`, dead components/utilities, and unused imports—especially after refactoring or removing features—to keep bundle size and install footprint minimal. Also ensure heavy secondary views or libraries are lazy-loaded rather than eagerly bundled into initial tool chunks.
+15. **Mandatory Checks**: Before finishing any change, run:
     - `npm test` (all Vitest suites, including `src/core/seo/__tests__/metadata.test.ts`, must pass)
     - `npm run build` (`tsc -b && vite build` must pass with zero TypeScript or bundler errors)
 

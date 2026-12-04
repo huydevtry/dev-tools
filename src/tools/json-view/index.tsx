@@ -1,12 +1,15 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { AlertCircle, Link2, Loader2, X } from 'lucide-react';
 import { useTheme } from '../../core/context/ThemeContext';
 import { useRouter } from '../../core/router';
 import type { ToolComponentProps } from '../../core/types/tool';
 import { CenterCompareBar } from './components/CenterCompareBar';
 import { DocumentPane, type PaneMode } from './components/DocumentPane';
-import { ShareModal } from './components/ShareModal';
 import { diffJson } from './utils/jsonDiff';
+
+const ShareModal = lazy(() =>
+  import('./components/ShareModal').then((m) => ({ default: m.ShareModal })),
+);
 import {
   parseJsonSafe,
   type IndentOption,
@@ -230,6 +233,7 @@ export function JsonViewTool({ routeParam }: ToolComponentProps) {
             onTitleChange={setLeftTitle}
             rawText={leftText}
             onRawTextChange={setLeftText}
+            parseResult={leftParsed}
             mode={leftMode}
             onModeChange={setLeftMode}
             theme={theme}
@@ -262,6 +266,7 @@ export function JsonViewTool({ routeParam }: ToolComponentProps) {
             onTitleChange={setRightTitle}
             rawText={rightText}
             onRawTextChange={setRightText}
+            parseResult={rightParsed}
             mode={rightMode}
             onModeChange={setRightMode}
             theme={theme}
@@ -274,21 +279,25 @@ export function JsonViewTool({ routeParam }: ToolComponentProps) {
         </section>
       </div>
 
-      <ShareModal
-        open={shareTarget !== null}
-        onClose={() => setShareTarget(null)}
-        type={shareTarget === 'compare' ? 'compare' : 'single'}
-        left={
-          shareTarget === 'right'
-            ? { title: rightTitle, text: rightText, mode: rightMode, indent: rightIndent }
-            : { title: leftTitle, text: leftText, mode: leftMode, indent: leftIndent }
-        }
-        right={
-          shareTarget === 'compare'
-            ? { title: rightTitle, text: rightText, mode: rightMode, indent: rightIndent }
-            : undefined
-        }
-      />
+      {shareTarget !== null && (
+        <Suspense fallback={null}>
+          <ShareModal
+            open
+            onClose={() => setShareTarget(null)}
+            type={shareTarget === 'compare' ? 'compare' : 'single'}
+            left={
+              shareTarget === 'right'
+                ? { title: rightTitle, text: rightText, mode: rightMode, indent: rightIndent }
+                : { title: leftTitle, text: leftText, mode: leftMode, indent: leftIndent }
+            }
+            right={
+              shareTarget === 'compare'
+                ? { title: rightTitle, text: rightText, mode: rightMode, indent: rightIndent }
+                : undefined
+            }
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

@@ -23,7 +23,7 @@ import {
   type JsonValueType,
 } from '../utils/jsonHelpers';
 import type { DiffStatus } from '../utils/jsonDiff';
-import { filterJsonTree } from '../utils/jsonQuery';
+import { filterJsonTree } from '../utils/treeFilter';
 
 interface TreeViewPaneProps {
   data: unknown;

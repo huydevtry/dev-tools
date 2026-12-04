@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, Clock, Search, Star } from 'lucide-react';
 import { useWorkspace } from '../../core/context/WorkspaceContext';
 import { useRouter } from '../../core/router';
@@ -7,6 +7,7 @@ import {
   TOOLS,
   getToolById,
   getToolsByCategory,
+  prefetchTool,
   searchTools,
 } from '../../tools/registry';
 import type { ToolDefinition } from '../../core/types/tool';
@@ -59,6 +60,8 @@ function ToolCard({
         <h3 className="text-sm font-semibold text-slate-900 group-hover:text-emerald-600 dark:text-slate-100 dark:group-hover:text-emerald-400">
           <a
             href={`/tools/${tool.id}`}
+            onMouseEnter={() => prefetchTool(tool.id)}
+            onFocus={() => prefetchTool(tool.id)}
             onClick={(e) => {
               if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
                 e.preventDefault();
@@ -90,6 +93,19 @@ export function DashboardPage() {
     if (typeof window === 'undefined') return '';
     return new URLSearchParams(window.location.search).get('q') ?? '';
   });
+
+  useEffect(() => {
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof win.requestIdleCallback === 'function') {
+      const id = win.requestIdleCallback(() => prefetchTool('json-view'), { timeout: 1500 });
+      return () => win.cancelIdleCallback?.(id);
+    }
+    const timer = window.setTimeout(() => prefetchTool('json-view'), 500);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   const filteredTools = useMemo(() => searchTools(query), [query]);
 
