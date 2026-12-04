@@ -1,5 +1,5 @@
 import { lazy, type ComponentType } from 'react';
-import { Binary, Braces, Fingerprint, KeyRound, Send, Type } from 'lucide-react';
+import { Binary, Braces, FileCode2, Fingerprint, KeyRound, Send, Type } from 'lucide-react';
 import type {
   ToolCategoryId,
   ToolCategoryMeta,
@@ -16,6 +16,7 @@ const TOOL_LOADERS: Record<string, () => Promise<ToolModule>> = {
   'api-tester': () => import('./api-tester'),
   'jwt-debugger': () => import('./jwt-debugger'),
   'character-counter': () => import('./character-counter'),
+  'markdown-preview': () => import('./markdown-preview'),
 };
 
 const prefetchedTools = new Set<string>();
@@ -128,6 +129,18 @@ export const TOOLS: ToolDefinition[] = [
     icon: Type,
     badge: 'new',
     component: lazy(TOOL_LOADERS['character-counter']),
+  },
+  {
+    id: 'markdown-preview',
+    name: 'Markdown Editor & Preview',
+    shortName: 'Markdown',
+    description:
+      'Write GitHub Flavored Markdown with live sanitized preview, formatting toolbar, templates, and HTML/PDF export.',
+    category: 'text',
+    keywords: ['markdown', 'md', 'preview', 'editor', 'gfm', 'readme', 'html', 'pdf', 'export'],
+    icon: FileCode2,
+    badge: 'new',
+    component: lazy(TOOL_LOADERS['markdown-preview']),
   },
 ];
 

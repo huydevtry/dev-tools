@@ -155,6 +155,7 @@ export default defineConfig({
           codemirror: [
             '@uiw/react-codemirror',
             '@codemirror/lang-json',
+            '@codemirror/lang-markdown',
             '@codemirror/lint',
             '@codemirror/theme-one-dark',
             '@codemirror/view',

@@ -1,14 +1,17 @@
 import { handleProxyRequest } from './proxy';
 
+export type ShareToolId = 'json-view' | 'markdown-preview';
+
 export interface SharedPaneData {
   title: string;
   text: string;
-  mode?: 'text' | 'tree' | 'query';
+  mode?: 'text' | 'tree' | 'query' | 'split' | 'editor' | 'preview';
   indent?: 2 | 4 | '\t';
 }
 
 export interface SharedRecord {
   version: 1;
+  tool?: ShareToolId;
   type: 'single' | 'compare';
   left: SharedPaneData;
   right?: SharedPaneData;
@@ -22,6 +25,7 @@ export interface Env {
 }
 
 export const MAX_PAYLOAD_BYTES = 1_000_000;
+export const MAX_MARKDOWN_SHARE_BYTES = 200_000;
 const DEFAULT_TTL_SECONDS = 604_800; // 7 days
 const ALLOWED_TTLS = new Set([86_400, 604_800, 2_592_000]);
 const ID_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
@@ -47,18 +51,25 @@ function generateShortId(): string {
   return out;
 }
 
-function sanitizePane(raw: unknown): SharedPaneData | null {
+function sanitizePane(raw: unknown, tool: ShareToolId = 'json-view'): SharedPaneData | null {
   if (!raw || typeof raw !== 'object') return null;
   const obj = raw as Record<string, unknown>;
   if (typeof obj.text !== 'string' || obj.text.length === 0) return null;
 
+  const defaultTitle = tool === 'markdown-preview' ? 'Shared Markdown' : 'Shared JSON';
   const title =
     typeof obj.title === 'string' && obj.title.trim().length > 0
       ? obj.title.trim().slice(0, 120)
-      : 'Shared JSON';
+      : defaultTitle;
 
   const mode =
-    obj.mode === 'text' || obj.mode === 'tree' || obj.mode === 'query' ? obj.mode : 'text';
+    tool === 'markdown-preview'
+      ? obj.mode === 'split' || obj.mode === 'editor' || obj.mode === 'preview'
+        ? obj.mode
+        : 'preview'
+      : obj.mode === 'text' || obj.mode === 'tree' || obj.mode === 'query'
+        ? obj.mode
+        : 'text';
 
   const indent = obj.indent === 2 || obj.indent === 4 || obj.indent === '\t' ? obj.indent : 2;
 
@@ -90,33 +101,47 @@ async function handleCreateShare(request: Request, env: Env): Promise<Response> 
     return jsonResponse({ error: 'Invalid JSON request body.' }, 400);
   }
 
+  let tool: ShareToolId = 'json-view';
+  if (body.tool !== undefined) {
+    if (body.tool !== 'json-view' && body.tool !== 'markdown-preview') {
+      return jsonResponse({ error: 'Unsupported share tool.' }, 400);
+    }
+    tool = body.tool;
+  }
+
+  if (tool === 'markdown-preview' && byteSize > MAX_MARKDOWN_SHARE_BYTES) {
+    return jsonResponse({ error: 'Markdown share payload exceeds 200 KB limit.' }, 413);
+  }
+
   const type = body.type;
   if (type !== 'single' && type !== 'compare') {
     return jsonResponse({ error: 'Invalid share type. Expected "single" or "compare".' }, 400);
   }
 
-  const left = sanitizePane(body.left);
+  const left = sanitizePane(body.left, tool);
   if (!left) {
     return jsonResponse({ error: 'Missing or empty left document text.' }, 400);
   }
 
   let right: SharedPaneData | undefined;
   if (type === 'compare') {
-    const parsedRight = sanitizePane(body.right);
+    const parsedRight = sanitizePane(body.right, tool);
     if (!parsedRight) {
       return jsonResponse({ error: 'Missing or empty right document text for compare share.' }, 400);
     }
     right = parsedRight;
   }
 
-  let ttlSeconds: number | null = DEFAULT_TTL_SECONDS;
+  let ttlSeconds: number = DEFAULT_TTL_SECONDS;
   if (body.ttlSeconds === null) {
-    ttlSeconds = null;
+    return jsonResponse({ error: 'Share links expire after at most 30 days.' }, 400);
   } else if (typeof body.ttlSeconds === 'number') {
     if (!ALLOWED_TTLS.has(body.ttlSeconds)) {
       return jsonResponse({ error: 'Unsupported expiration TTL.' }, 400);
     }
     ttlSeconds = body.ttlSeconds;
+  } else if (body.ttlSeconds !== undefined) {
+    return jsonResponse({ error: 'Unsupported expiration TTL.' }, 400);
   }
 
   let id = '';
@@ -138,6 +163,7 @@ async function handleCreateShare(request: Request, env: Env): Promise<Response> 
 
   const record: SharedRecord = {
     version: 1,
+    ...(tool !== 'json-view' ? { tool } : {}),
     type,
     left,
     ...(right ? { right } : {}),
@@ -154,7 +180,7 @@ async function handleCreateShare(request: Request, env: Env): Promise<Response> 
   return jsonResponse(
     {
       id,
-      url: `/s/${id}`,
+      url: tool === 'markdown-preview' ? `/m/${id}` : `/s/${id}`,
       expiresAt,
     },
     201,

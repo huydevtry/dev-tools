@@ -18,7 +18,7 @@ export interface SharedRecord {
   expiresAt: string | null;
 }
 
-export type ShareTtlSeconds = 86_400 | 604_800 | 2_592_000 | null;
+export type ShareTtlSeconds = 86_400 | 604_800 | 2_592_000;
 
 export interface CreateShareRequest {
   type: 'single' | 'compare';

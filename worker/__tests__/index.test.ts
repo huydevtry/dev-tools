@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { handleRequest, MAX_PAYLOAD_BYTES, type Env } from '../index';
+import {
+  handleRequest,
+  MAX_MARKDOWN_SHARE_BYTES,
+  MAX_PAYLOAD_BYTES,
+  type Env,
+} from '../index';
 
 function createMockEnv(): { env: Env; store: Map<string, { value: string; ttl?: number }> } {
   const store = new Map<string, { value: string; ttl?: number }>();
@@ -59,14 +64,14 @@ describe('Cloudflare Worker share API', () => {
         type: 'compare',
         left: { title: 'Left', text: '{"a":1}' },
         right: { title: 'Right', text: '{"a":2}' },
-        ttlSeconds: null,
+        ttlSeconds: 2_592_000,
       }),
     });
 
     const createRes = await handleRequest(createReq, env);
     expect(createRes.status).toBe(201);
     const created = (await createRes.json()) as { id: string; expiresAt: string | null };
-    expect(created.expiresAt).toBeNull();
+    expect(created.expiresAt).toBeTruthy();
 
     const getRes = await handleRequest(
       new Request(`https://prodevkit.app/api/share/${created.id}`),
@@ -76,6 +81,90 @@ describe('Cloudflare Worker share API', () => {
     const loaded = (await getRes.json()) as { type: string; right?: { text: string } };
     expect(loaded.type).toBe('compare');
     expect(loaded.right?.text).toBe('{"a":2}');
+  });
+
+  it('creates and retrieves a markdown-preview shortlink at /m/:id', async () => {
+    const { env } = createMockEnv();
+
+    const createReq = new Request('https://prodevkit.app/api/share', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        tool: 'markdown-preview',
+        type: 'single',
+        left: { title: 'README.md', text: '# Hello World', mode: 'preview' },
+        ttlSeconds: 86400,
+      }),
+    });
+
+    const createRes = await handleRequest(createReq, env);
+    expect(createRes.status).toBe(201);
+    const created = (await createRes.json()) as { id: string; url: string };
+    expect(created.url).toBe(`/m/${created.id}`);
+
+    const getRes = await handleRequest(
+      new Request(`https://prodevkit.app/api/share/${created.id}`),
+      env,
+    );
+    expect(getRes.status).toBe(200);
+    const loaded = (await getRes.json()) as {
+      tool?: string;
+      left: { title: string; text: string; mode?: string };
+    };
+    expect(loaded.tool).toBe('markdown-preview');
+    expect(loaded.left.title).toBe('README.md');
+    expect(loaded.left.text).toBe('# Hello World');
+    expect(loaded.left.mode).toBe('preview');
+  });
+
+  it('rejects markdown-preview payloads exceeding 200 KB', async () => {
+    const { env } = createMockEnv();
+    const hugeMarkdown = 'a'.repeat(MAX_MARKDOWN_SHARE_BYTES + 100);
+    const res = await handleRequest(
+      new Request('https://prodevkit.app/api/share', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          tool: 'markdown-preview',
+          type: 'single',
+          left: { title: 'Big', text: hugeMarkdown, mode: 'preview' },
+        }),
+      }),
+      env,
+    );
+    expect(res.status).toBe(413);
+  });
+
+  it('rejects shares without expiration (ttlSeconds: null) for both JSON and Markdown', async () => {
+    const { env } = createMockEnv();
+    const jsonRes = await handleRequest(
+      new Request('https://prodevkit.app/api/share', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'single',
+          left: { title: 'Forever', text: '{"ok":true}' },
+          ttlSeconds: null,
+        }),
+      }),
+      env,
+    );
+    expect(jsonRes.status).toBe(400);
+
+    const mdRes = await handleRequest(
+      new Request('https://prodevkit.app/api/share', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          tool: 'markdown-preview',
+          type: 'single',
+          left: { title: 'Forever', text: '# Hi', mode: 'preview' },
+          ttlSeconds: null,
+        }),
+      }),
+      env,
+    );
+    expect(mdRes.status).toBe(400);
   });
 
   it('returns 404 for unknown share ID', async () => {
@@ -95,6 +184,38 @@ describe('Cloudflare Worker share API', () => {
       env,
     );
     expect(res.status).toBe(413);
+  });
+
+  it('rejects shares without expiration (ttlSeconds: null) for both JSON and Markdown', async () => {
+    const { env } = createMockEnv();
+    const jsonRes = await handleRequest(
+      new Request('https://prodevkit.app/api/share', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'single',
+          left: { title: 'Forever', text: '{"ok":true}' },
+          ttlSeconds: null,
+        }),
+      }),
+      env,
+    );
+    expect(jsonRes.status).toBe(400);
+
+    const mdRes = await handleRequest(
+      new Request('https://prodevkit.app/api/share', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          tool: 'markdown-preview',
+          type: 'single',
+          left: { title: 'Forever', text: '# Hi', mode: 'preview' },
+          ttlSeconds: null,
+        }),
+      }),
+      env,
+    );
+    expect(mdRes.status).toBe(400);
   });
 
   it('forwards non-API routes to ASSETS', async () => {

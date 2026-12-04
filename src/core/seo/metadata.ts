@@ -160,6 +160,28 @@ export const TOOL_SEO_ENTRIES: Record<string, ToolSeoEntry> = {
       'UTF-8 Byte Size Calculator',
     ],
   },
+  'markdown-preview': {
+    id: 'markdown-preview',
+    name: 'Markdown Editor & Preview',
+    title: 'Online Markdown Editor & Live Preview (GFM, HTML & PDF Export) | DevTools',
+    description:
+      'Write GitHub Flavored Markdown with live sanitized HTML preview, formatting toolbar, README/API templates, word count, and instant .md, .html, or PDF export.',
+    keywords: [
+      'markdown editor',
+      'markdown live preview',
+      'online markdown viewer',
+      'gfm preview',
+      'markdown to html',
+      'readme editor',
+    ],
+    features: [
+      'Split, Editor-Only & Preview-Only View Modes',
+      'GitHub Flavored Markdown (Tables, Task Lists, Code Blocks)',
+      'XSS-Sanitized Live Preview & Standalone HTML Export',
+      'Formatting Toolbar, Keyboard Shortcuts & Built-in Templates',
+      'Word Count, Line Count & Reading Time Stats',
+    ],
+  },
 };
 
 export const HOME_SEO: SeoMetaConfig = {

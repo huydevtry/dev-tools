@@ -26,6 +26,14 @@ describe('parseRoute', () => {
     });
   });
 
+  it('routes /m/:id shortlinks to markdown-preview', () => {
+    expect(parseRoute('/m/MdX9876')).toEqual({
+      view: 'tool',
+      toolId: 'markdown-preview',
+      routeParam: 'MdX9876',
+    });
+  });
+
   it('returns not-found for unknown paths', () => {
     expect(parseRoute('/unknown/page')).toEqual({
       view: 'not-found',

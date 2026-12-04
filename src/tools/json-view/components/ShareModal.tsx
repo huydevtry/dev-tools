@@ -1,5 +1,14 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Check, Copy, ExternalLink, Link2, Loader2, Share2, X } from 'lucide-react';
+import {
+  AlertTriangle,
+  Check,
+  Copy,
+  ExternalLink,
+  Link2,
+  Loader2,
+  Share2,
+  X,
+} from 'lucide-react';
 import {
   createShareLink,
   getUtf8ByteLength,
@@ -20,8 +29,7 @@ interface ShareModalProps {
 const TTL_OPTIONS: { label: string; value: ShareTtlSeconds }[] = [
   { label: '1 day', value: 86_400 },
   { label: '7 days (Recommended)', value: 604_800 },
-  { label: '30 days', value: 2_592_000 },
-  { label: 'Never', value: null },
+  { label: '30 days (Max)', value: 2_592_000 },
 ];
 
 function formatBytes(bytes: number): string {
@@ -134,6 +142,18 @@ export const ShareModal: React.FC<ShareModalProps> = ({
 
         {/* Body */}
         <div className="space-y-4 p-4">
+          {/* Public Data Warning */}
+          <div className="flex items-start gap-2.5 rounded-lg border border-amber-300/80 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+            <div className="space-y-0.5 leading-relaxed">
+              <div className="font-semibold">Public Link Warning</div>
+              <p className="text-[11px] opacity-90">
+                Shared data is stored publicly and anyone with the link can view it. Do not
+                include passwords, API keys, tokens, or sensitive information.
+              </p>
+            </div>
+          </div>
+
           {/* Summary */}
           <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs dark:border-slate-800 dark:bg-slate-950/60">
             <div className="flex items-center justify-between gap-2">
@@ -174,18 +194,14 @@ export const ShareModal: React.FC<ShareModalProps> = ({
                 </label>
                 <select
                   id="share-ttl-select"
-                  value={ttlSeconds === null ? 'never' : String(ttlSeconds)}
+                  value={String(ttlSeconds)}
                   onChange={(e) => {
-                    const v = e.target.value;
-                    setTtlSeconds(v === 'never' ? null : (Number(v) as ShareTtlSeconds));
+                    setTtlSeconds(Number(e.target.value) as ShareTtlSeconds);
                   }}
                   className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
                 >
                   {TTL_OPTIONS.map((opt) => (
-                    <option
-                      key={opt.label}
-                      value={opt.value === null ? 'never' : String(opt.value)}
-                    >
+                    <option key={opt.label} value={String(opt.value)}>
                       {opt.label}
                     </option>
                   ))}
