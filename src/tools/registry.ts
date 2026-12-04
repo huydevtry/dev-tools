@@ -1,5 +1,5 @@
 import { lazy, type ComponentType } from 'react';
-import { Binary, Braces, FileCode2, Fingerprint, KeyRound, Send, Type } from 'lucide-react';
+import { Binary, Braces, FileCode2, Fingerprint, KeyRound, Package, Send, Type } from 'lucide-react';
 import type {
   ToolCategoryId,
   ToolCategoryMeta,
@@ -17,6 +17,7 @@ const TOOL_LOADERS: Record<string, () => Promise<ToolModule>> = {
   'jwt-debugger': () => import('./jwt-debugger'),
   'character-counter': () => import('./character-counter'),
   'markdown-preview': () => import('./markdown-preview'),
+  'php-serialize': () => import('./php-serialize'),
 };
 
 const prefetchedTools = new Set<string>();
@@ -141,6 +142,18 @@ export const TOOLS: ToolDefinition[] = [
     icon: FileCode2,
     badge: 'new',
     component: lazy(TOOL_LOADERS['markdown-preview']),
+  },
+  {
+    id: 'php-serialize',
+    name: 'PHP Serialize / Unserialize',
+    shortName: 'PHP Serialize',
+    description:
+      'Convert between PHP serialize() strings and JSON 100% locally with UTF-8 byte-length accuracy and PHP object support.',
+    category: 'data',
+    keywords: ['php', 'serialize', 'unserialize', 'json', 'array', 'object', 'wordpress', 'laravel'],
+    icon: Package,
+    badge: 'new',
+    component: lazy(TOOL_LOADERS['php-serialize']),
   },
 ];
 

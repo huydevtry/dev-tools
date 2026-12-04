@@ -182,6 +182,28 @@ export const TOOL_SEO_ENTRIES: Record<string, ToolSeoEntry> = {
       'Word Count, Line Count & Reading Time Stats',
     ],
   },
+  'php-serialize': {
+    id: 'php-serialize',
+    name: 'PHP Serialize / Unserialize',
+    title: 'PHP Serialize & Unserialize Online — PHP to JSON Converter | DevTools',
+    description:
+      'Free client-side PHP unserialize() and serialize() converter. Decode PHP serialized strings to formatted JSON or encode JSON back to PHP with UTF-8 byte accuracy.',
+    keywords: [
+      'php unserialize',
+      'php serialize',
+      'php serialize to json',
+      'json to php serialize',
+      'unserialize online',
+      'wordpress serialized data',
+    ],
+    features: [
+      'Bidirectional PHP Serialize & Unserialize Conversion',
+      'UTF-8 Byte-Length Accurate String Encoding & Decoding',
+      'Sequential & Associative Array Support',
+      'PHP Object (O:...) & Visibility Prefix Normalization',
+      '100% Client-Side Processing with Instant Error Diagnostics',
+    ],
+  },
 };
 
 export const HOME_SEO: SeoMetaConfig = {

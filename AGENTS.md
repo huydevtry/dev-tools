@@ -69,21 +69,22 @@ src/
 9. **Full-Height Layout & Dark/Light Support**:
    - Root container of each tool should use `flex h-full flex-col overflow-hidden` so it fits cleanly inside `AppShell`.
    - Always style for both light and dark themes using Tailwind classes (e.g., `bg-white dark:bg-slate-900`, `border-slate-200 dark:border-slate-800`, `text-slate-900 dark:text-slate-100`).
-10. **Error Handling**: Never crash on invalid user input (malformed JSON, invalid Base64, bad Regex, etc.). Catch errors gracefully and display clear inline error messages.
+10. **Empty Default Input**: Always initialize tool input fields as empty (`''`) by default instead of pre-filling sample data (optional sample/template buttons may be provided for explicit user action).
+11. **Error Handling**: Never crash on invalid user input (malformed JSON, invalid Base64, bad Regex, etc.). Catch errors gracefully and display clear inline error messages.
 
 ### SEO & Semantic HTML
-11. **Per-Tool SEO Metadata**: Every tool registered in `src/tools/registry.ts` MUST have a corresponding entry in `TOOL_SEO_ENTRIES` inside `src/core/seo/metadata.ts` (`title`, `description`, `keywords`, `features`).
+12. **Per-Tool SEO Metadata**: Every tool registered in `src/tools/registry.ts` MUST have a corresponding entry in `TOOL_SEO_ENTRIES` inside `src/core/seo/metadata.ts` (`title`, `description`, `keywords`, `features`).
     - `vite.config.ts` (`seoPrerenderPlugin`) reads `TOOL_SEO_ENTRIES` at build time to emit static `dist/tools/<tool-id>.html` files (with per-tool `<title>`, `<meta name="description">`, `<link rel="canonical">`, Open Graph / Twitter tags, JSON-LD `WebApplication` + `BreadcrumbList`, and `<noscript>` fallback) plus `dist/sitemap.xml`.
     - `src/core/seo/useSeoMeta.ts` keeps `<head>` synchronized during SPA navigation and enforces `noindex, nofollow` on `/s/:shareId` and `not-found` routes.
     - Keep `public/robots.txt` disallowing `/api/` and `/s/`, and keep `index.html`, `public/manifest.webmanifest`, and `public/og-image.svg` aligned when major tools are added.
-12. **Crawlable Links & Heading Hierarchy**:
+13. **Crawlable Links & Heading Hierarchy**:
     - Use semantic `<a href="/tools/<tool-id>">` links for route navigation (avoid `<div role="button">` for page navigation), while preserving modifier-key new-tab behavior.
     - Keep one `<h1>` per page (`<ToolHeader />` renders `<h1>` for tool views; `DashboardPage` renders `<h1>` for `/`).
 
 ### Quality & Verification
-13. **Pure Logic + Unit Tests**: Extract non-trivial parsing, encoding, formatting, or diffing logic into pure functions under `src/tools/<tool-id>/utils/` and write Vitest unit tests in `__tests__/`.
-14. **Dependency & Dead-Code Hygiene**: Always audit and clean up unused npm packages in `package.json`, dead components/utilities, and unused imports—especially after refactoring or removing features—to keep bundle size and install footprint minimal. Also ensure heavy secondary views or libraries are lazy-loaded rather than eagerly bundled into initial tool chunks.
-15. **Mandatory Checks**: Before finishing any change, run:
+14. **Pure Logic + Unit Tests**: Extract non-trivial parsing, encoding, formatting, or diffing logic into pure functions under `src/tools/<tool-id>/utils/` and write Vitest unit tests in `__tests__/`.
+15. **Dependency & Dead-Code Hygiene**: Always audit and clean up unused npm packages in `package.json`, dead components/utilities, and unused imports—especially after refactoring or removing features—to keep bundle size and install footprint minimal. Also ensure heavy secondary views or libraries are lazy-loaded rather than eagerly bundled into initial tool chunks.
+16. **Mandatory Checks**: Before finishing any change, run:
     - `npm test` (all Vitest suites, including `src/core/seo/__tests__/metadata.test.ts`, must pass)
     - `npm run build` (`tsc -b && vite build` must pass with zero TypeScript or bundler errors)
 
