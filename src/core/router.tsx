@@ -31,6 +31,12 @@ export function parseRoute(pathname: string): AppRoute {
     return { view: 'tool', toolId: 'markdown-preview', routeParam: markdownShareMatch[1] };
   }
 
+  // API Tester shortlink route: /r/:shareId -> api-tester
+  const apiShareMatch = normalized.match(/^\/r\/([A-Za-z0-9]{6,12})$/);
+  if (apiShareMatch) {
+    return { view: 'tool', toolId: 'api-tester', routeParam: apiShareMatch[1] };
+  }
+
   // Standard tool route: /tools/:toolId
   const toolMatch = normalized.match(/^\/tools\/([a-z0-9-]+)$/);
   if (toolMatch) {

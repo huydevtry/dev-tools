@@ -34,6 +34,14 @@ describe('parseRoute', () => {
     });
   });
 
+  it('routes /r/:id shortlinks to api-tester', () => {
+    expect(parseRoute('/r/RqX9876')).toEqual({
+      view: 'tool',
+      toolId: 'api-tester',
+      routeParam: 'RqX9876',
+    });
+  });
+
   it('returns not-found for unknown paths', () => {
     expect(parseRoute('/unknown/page')).toEqual({
       view: 'not-found',

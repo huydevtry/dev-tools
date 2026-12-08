@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import CodeMirror from '@uiw/react-codemirror';
 import { json } from '@codemirror/lang-json';
 import { oneDark } from '@codemirror/theme-one-dark';
@@ -6,18 +6,31 @@ import {
   AlertCircle,
   Clock,
   History,
+  Link2,
   Loader2,
   Send,
+  Share2,
   Square,
   Trash2,
+  X,
 } from 'lucide-react';
 import { CopyButton } from '../../components/ui/CopyButton';
 import { ToolHeader } from '../../components/ui/ToolHeader';
 import { useTheme } from '../../core/context/ThemeContext';
 import { useKeyboardShortcut } from '../../core/hooks/useKeyboardShortcut';
 import { useLocalStorage } from '../../core/hooks/useLocalStorage';
+import { useRouter } from '../../core/router';
 import type { ToolComponentProps } from '../../core/types/tool';
 import { KeyValueEditor } from './components/KeyValueEditor';
+import {
+  extractApiShareIdFromPath,
+  fetchSharedApiRequest,
+  parseSharedRequest,
+} from './utils/shareApi';
+
+const ApiShareModal = lazy(() =>
+  import('./components/ApiShareModal').then((m) => ({ default: m.ApiShareModal })),
+);
 import type {
   ApiResponseState,
   AuthConfig,
@@ -26,7 +39,6 @@ import type {
   HistoryEntry,
   HttpMethod,
   KeyValueRow,
-  ProxyMode,
 } from './types';
 import {
   executeProxyRequest,
@@ -84,8 +96,9 @@ function statusBadgeClass(status: number): string {
   return 'border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300';
 }
 
-export function ApiTesterTool(_props: ToolComponentProps) {
+export function ApiTesterTool({ routeParam: initialShareId }: ToolComponentProps) {
   const { theme } = useTheme();
+  const { navigateToTool } = useRouter();
 
   const [method, setMethod] = useState<HttpMethod>('GET');
   const [url, setUrl] = useState('');
@@ -108,9 +121,56 @@ export function ApiTesterTool(_props: ToolComponentProps) {
   const [showHistory, setShowHistory] = useState(false);
 
   const [history, setHistory] = useLocalStorage<HistoryEntry[]>('api-tester:history', []);
-  const [proxyMode, setProxyMode] = useLocalStorage<ProxyMode>('api-tester:proxy-mode', 'auto');
+  const [shareModalOpen, setShareModalOpen] = useState(false);
+  const [shareLoading, setShareLoading] = useState(false);
+  const [shareError, setShareError] = useState<string | null>(null);
+  const [loadedShare, setLoadedShare] = useState<{ id: string; title: string } | null>(null);
   const hasSelfHostedProxy = Boolean(getConfiguredSelfHostedProxyUrl());
   const abortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    if (!initialShareId) return;
+
+    let cancelled = false;
+    setShareLoading(true);
+    setShareError(null);
+
+    fetchSharedApiRequest(initialShareId)
+      .then((record) => {
+        if (cancelled) return;
+        const parsed = parseSharedRequest(record.left.text);
+        setMethod(parsed.method);
+        setUrl(parsed.url);
+        setParamsRows(parsed.paramsRows);
+        setHeaderRows(parsed.headerRows);
+        setBodyMode(parsed.bodyMode);
+        setBodyText(parsed.bodyText);
+        setFormRows(parsed.formRows);
+        setAuth(parsed.auth ?? DEFAULT_AUTH);
+        setResponse(null);
+        setError(null);
+        setLoadedShare({ id: initialShareId, title: record.left.title || 'Shared Request' });
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setShareError(err instanceof Error ? err.message : 'Shared link not found or expired.');
+      })
+      .finally(() => {
+        if (!cancelled) setShareLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [initialShareId]);
+
+  const dismissShareBanner = () => {
+    setLoadedShare(null);
+    setShareError(null);
+    if (extractApiShareIdFromPath(window.location.pathname)) {
+      navigateToTool('api-tester', { replace: true });
+    }
+  };
 
   const applyCurlIfValid = (rawText: string): boolean => {
     if (!isCurlCommand(rawText)) return false;
@@ -192,7 +252,7 @@ export function ApiTesterTool(_props: ToolComponentProps) {
           body: compiledBody,
         },
         {
-          mode: proxyMode,
+          mode: 'auto',
           signal: controller.signal,
         },
       );
@@ -272,19 +332,16 @@ export function ApiTesterTool(_props: ToolComponentProps) {
         description="Send HTTP requests via serverless proxy and inspect responses."
         actions={
           <div className="flex items-center gap-2">
-            {hasSelfHostedProxy && (
-              <select
-                value={proxyMode}
-                onChange={(e) => setProxyMode(e.target.value as ProxyMode)}
-                aria-label="Proxy Mode"
-                title="Select request proxy route"
-                className="h-7 rounded-md border border-slate-200 bg-white px-2 text-xs font-medium text-slate-700 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-              >
-                <option value="auto">Proxy: Auto (Fallback)</option>
-                <option value="self-hosted">Proxy: Home Server</option>
-                <option value="worker">Proxy: CF Worker</option>
-              </select>
-            )}
+            <button
+              type="button"
+              onClick={() => setShareModalOpen(true)}
+              disabled={!url.trim()}
+              title={url.trim() ? 'Share this request via shortlink' : 'Enter a URL to share'}
+              className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 cursor-pointer"
+            >
+              <Share2 className="h-3.5 w-3.5" />
+              <span>Share</span>
+            </button>
             <button
               type="button"
               onClick={() => setShowHistory((prev) => !prev)}
@@ -301,6 +358,51 @@ export function ApiTesterTool(_props: ToolComponentProps) {
           </div>
         }
       />
+
+      {/* Share Loading / Banner */}
+      {(shareLoading || shareError || loadedShare) && (
+        <div
+          className={`flex items-center justify-between gap-2 border-b px-4 py-2 text-xs ${
+            shareError
+              ? 'border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300'
+              : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+          }`}
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            {shareLoading ? (
+              <>
+                <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />
+                <span>Loading shared request...</span>
+              </>
+            ) : shareError ? (
+              <>
+                <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate">{shareError}</span>
+              </>
+            ) : (
+              loadedShare && (
+                <>
+                  <Link2 className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">
+                    Loaded shared request <code className="font-mono font-semibold">/r/{loadedShare.id}</code>
+                    {loadedShare.title ? ` — ${loadedShare.title}` : ''}
+                  </span>
+                </>
+              )
+            )}
+          </div>
+          {!shareLoading && (
+            <button
+              type="button"
+              onClick={dismissShareBanner}
+              aria-label="Dismiss shared request banner"
+              className="rounded p-0.5 hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
+      )}
 
       {/* URL & Send Bar */}
       <div className="border-b border-slate-200 bg-slate-50/70 px-4 py-2.5 dark:border-slate-800 dark:bg-slate-900/50">
@@ -684,29 +786,20 @@ export function ApiTesterTool(_props: ToolComponentProps) {
                   {response.status} {response.statusText}
                 </span>
                 <span className="inline-flex items-center gap-1 text-slate-500 dark:text-slate-400">
-                  <Clock className="h-3 w-3" />
+                  <Clock
+                    className={`h-3 w-3 ${
+                      hasSelfHostedProxy && response.via === 'self-hosted'
+                        ? 'text-emerald-500'
+                        : hasSelfHostedProxy && response.via === 'worker-fallback'
+                          ? 'text-amber-500'
+                          : ''
+                    }`}
+                  />
                   {response.elapsedMs} ms
                 </span>
                 <span className="text-slate-500 dark:text-slate-400">
                   {formatBytes(response.sizeBytes)}
                 </span>
-                {hasSelfHostedProxy && response.via && (
-                  <span
-                    className={`rounded border px-1.5 py-0.5 text-[11px] font-medium ${
-                      response.via === 'self-hosted'
-                        ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
-                        : response.via === 'worker-fallback'
-                          ? 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300'
-                          : 'border-slate-200 bg-slate-100 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
-                    }`}
-                  >
-                    {response.via === 'self-hosted'
-                      ? 'Home Server'
-                      : response.via === 'worker-fallback'
-                        ? 'CF Worker (Fallback)'
-                        : 'CF Worker'}
-                  </span>
-                )}
               </div>
             )}
           </div>
@@ -805,6 +898,25 @@ export function ApiTesterTool(_props: ToolComponentProps) {
           </div>
         </div>
       </div>
+
+      {shareModalOpen && (
+        <Suspense fallback={null}>
+          <ApiShareModal
+            open={shareModalOpen}
+            onClose={() => setShareModalOpen(false)}
+            request={{
+              method,
+              url,
+              paramsRows,
+              headerRows,
+              bodyMode,
+              bodyText,
+              formRows,
+              auth,
+            }}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

@@ -35,23 +35,30 @@ function upsertJsonLd(data: Record<string, unknown>) {
 export function useSeoMeta(route: AppRoute, toolExists: boolean) {
   useEffect(() => {
     if (route.view === 'tool' && route.routeParam) {
-      // Shared links (/s/:shareId, /m/:shareId) should not be indexed
+      // Shared links (/s/:shareId, /m/:shareId, /r/:shareId) should not be indexed
       const isMarkdownShare = route.toolId === 'markdown-preview';
+      const isApiShare = route.toolId === 'api-tester';
       document.title = isMarkdownShare
         ? 'Shared Markdown — DevTools'
-        : 'Shared JSON — DevTools';
+        : isApiShare
+          ? 'Shared API Request — DevTools'
+          : 'Shared JSON — DevTools';
       upsertMeta('name', 'robots', 'noindex, nofollow');
       upsertMeta(
         'name',
         'description',
         isMarkdownShare
           ? 'View a shared Markdown document on DevTools.'
-          : 'View and compare a shared JSON document on DevTools.',
+          : isApiShare
+            ? 'View and run a shared HTTP request on DevTools.'
+            : 'View and compare a shared JSON document on DevTools.',
       );
       upsertCanonical(
         isMarkdownShare
           ? `${SITE_URL}/tools/markdown-preview`
-          : `${SITE_URL}/tools/json-view`,
+          : isApiShare
+            ? `${SITE_URL}/tools/api-tester`
+            : `${SITE_URL}/tools/json-view`,
       );
       return;
     }

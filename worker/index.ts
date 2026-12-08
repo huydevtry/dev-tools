@@ -1,6 +1,6 @@
 import { handleProxyRequest } from './proxy';
 
-export type ShareToolId = 'json-view' | 'markdown-preview';
+export type ShareToolId = 'json-view' | 'markdown-preview' | 'api-tester';
 
 export interface SharedPaneData {
   title: string;
@@ -26,6 +26,7 @@ export interface Env {
 
 export const MAX_PAYLOAD_BYTES = 1_000_000;
 export const MAX_MARKDOWN_SHARE_BYTES = 200_000;
+export const MAX_API_SHARE_BYTES = 200_000;
 const DEFAULT_TTL_SECONDS = 604_800; // 7 days
 const ALLOWED_TTLS = new Set([86_400, 604_800, 2_592_000]);
 const ID_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
@@ -56,7 +57,12 @@ function sanitizePane(raw: unknown, tool: ShareToolId = 'json-view'): SharedPane
   const obj = raw as Record<string, unknown>;
   if (typeof obj.text !== 'string' || obj.text.length === 0) return null;
 
-  const defaultTitle = tool === 'markdown-preview' ? 'Shared Markdown' : 'Shared JSON';
+  const defaultTitle =
+    tool === 'markdown-preview'
+      ? 'Shared Markdown'
+      : tool === 'api-tester'
+        ? 'Shared Request'
+        : 'Shared JSON';
   const title =
     typeof obj.title === 'string' && obj.title.trim().length > 0
       ? obj.title.trim().slice(0, 120)
@@ -103,7 +109,11 @@ async function handleCreateShare(request: Request, env: Env): Promise<Response> 
 
   let tool: ShareToolId = 'json-view';
   if (body.tool !== undefined) {
-    if (body.tool !== 'json-view' && body.tool !== 'markdown-preview') {
+    if (
+      body.tool !== 'json-view' &&
+      body.tool !== 'markdown-preview' &&
+      body.tool !== 'api-tester'
+    ) {
       return jsonResponse({ error: 'Unsupported share tool.' }, 400);
     }
     tool = body.tool;
@@ -111,6 +121,10 @@ async function handleCreateShare(request: Request, env: Env): Promise<Response> 
 
   if (tool === 'markdown-preview' && byteSize > MAX_MARKDOWN_SHARE_BYTES) {
     return jsonResponse({ error: 'Markdown share payload exceeds 200 KB limit.' }, 413);
+  }
+
+  if (tool === 'api-tester' && byteSize > MAX_API_SHARE_BYTES) {
+    return jsonResponse({ error: 'API request share payload exceeds 200 KB limit.' }, 413);
   }
 
   const type = body.type;
@@ -180,7 +194,12 @@ async function handleCreateShare(request: Request, env: Env): Promise<Response> 
   return jsonResponse(
     {
       id,
-      url: tool === 'markdown-preview' ? `/m/${id}` : `/s/${id}`,
+      url:
+        tool === 'markdown-preview'
+          ? `/m/${id}`
+          : tool === 'api-tester'
+            ? `/r/${id}`
+            : `/s/${id}`,
       expiresAt,
     },
     201,

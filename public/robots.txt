@@ -3,5 +3,6 @@ Allow: /
 Disallow: /api/
 Disallow: /s/
 Disallow: /m/
+Disallow: /r/
 
 Sitemap: https://prodevkit.app/sitemap.xml

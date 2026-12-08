@@ -117,6 +117,49 @@ describe('Cloudflare Worker share API', () => {
     expect(loaded.left.mode).toBe('preview');
   });
 
+  it('creates and retrieves an api-tester shortlink at /r/:id', async () => {
+    const { env } = createMockEnv();
+    const requestPayload = JSON.stringify({
+      version: 1,
+      method: 'GET',
+      url: 'https://api.example.com/health',
+      paramsRows: [],
+      headerRows: [],
+      bodyMode: 'none',
+      bodyText: '',
+      formRows: [],
+    });
+
+    const createReq = new Request('https://prodevkit.app/api/share', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        tool: 'api-tester',
+        type: 'single',
+        left: { title: 'GET api.example.com/health', text: requestPayload },
+        ttlSeconds: 86400,
+      }),
+    });
+
+    const createRes = await handleRequest(createReq, env);
+    expect(createRes.status).toBe(201);
+    const created = (await createRes.json()) as { id: string; url: string };
+    expect(created.url).toBe(`/r/${created.id}`);
+
+    const getRes = await handleRequest(
+      new Request(`https://prodevkit.app/api/share/${created.id}`),
+      env,
+    );
+    expect(getRes.status).toBe(200);
+    const loaded = (await getRes.json()) as {
+      tool?: string;
+      left: { title: string; text: string };
+    };
+    expect(loaded.tool).toBe('api-tester');
+    expect(loaded.left.title).toBe('GET api.example.com/health');
+    expect(loaded.left.text).toBe(requestPayload);
+  });
+
   it('rejects markdown-preview payloads exceeding 200 KB', async () => {
     const { env } = createMockEnv();
     const hugeMarkdown = 'a'.repeat(MAX_MARKDOWN_SHARE_BYTES + 100);
