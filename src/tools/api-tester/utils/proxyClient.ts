@@ -62,9 +62,10 @@ async function callSingleProxy(
     headers['X-Proxy-Secret'] = options.secret;
   }
 
+  const fetchFn = options.fetchImpl;
   let res: Response;
   try {
-    res = await options.fetchImpl(endpoint, {
+    res = await fetchFn(endpoint, {
       method: 'POST',
       headers,
       body: JSON.stringify(payload),
@@ -160,7 +161,7 @@ export async function executeProxyRequest(
   const selfHostedUrl = (options.selfHostedUrl ?? getConfiguredSelfHostedProxyUrl()).trim();
   const selfHostedSecret = (options.selfHostedSecret ?? getConfiguredSelfHostedProxySecret()).trim();
   const workerUrl = options.workerUrl ?? '/api/proxy';
-  const fetchImpl = options.fetchImpl ?? fetch;
+  const fetchImpl = options.fetchImpl ?? ((...args: Parameters<typeof fetch>) => fetch(...args));
 
   if (options.mode === 'worker' || !selfHostedUrl) {
     const workerRes = await callSingleProxy(workerUrl, payload, {

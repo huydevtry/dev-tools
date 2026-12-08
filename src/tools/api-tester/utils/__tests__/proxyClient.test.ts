@@ -166,4 +166,31 @@ describe('executeProxyRequest', () => {
     expect(res.via).toBe('worker');
     expect(fetchMock).toHaveBeenCalledWith('/api/proxy', expect.anything());
   });
+
+  it('does not bind `this` to internal options when invoking fetch', async () => {
+    const contextCheckedFetch = vi.fn(function (this: unknown) {
+      if (this !== undefined && this !== globalThis) {
+        throw new TypeError("Failed to execute 'fetch' on 'Window': Illegal invocation");
+      }
+      return Promise.resolve(
+        jsonResponse({
+          status: 200,
+          statusText: 'OK',
+          headers: [],
+          body: 'ok',
+          sizeBytes: 2,
+          elapsedMs: 5,
+          finalUrl: SAMPLE_PAYLOAD.url,
+        }),
+      );
+    }) as unknown as typeof fetch;
+
+    const res = await executeProxyRequest(SAMPLE_PAYLOAD, {
+      mode: 'worker',
+      fetchImpl: contextCheckedFetch,
+    });
+
+    expect(res.via).toBe('worker');
+    expect(res.response.status).toBe(200);
+  });
 });
