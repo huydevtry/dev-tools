@@ -17,6 +17,6 @@
     }
   ],
   "vars": {
-    "VITE_PROXY_URL": "https://prodevkit.app/api/proxy"
+    "VITE_PROXY_URL": "https://proxy.prodevkit.app/api/proxy"
   }
 }
