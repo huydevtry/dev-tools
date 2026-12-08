@@ -20,6 +20,10 @@ export interface AuthConfig {
   apiKeyValue: string;
 }
 
+export type ProxyMode = 'auto' | 'self-hosted' | 'worker';
+
+export type ProxySource = 'self-hosted' | 'worker' | 'worker-fallback';
+
 export interface ApiResponseState {
   status: number;
   statusText: string;
@@ -28,6 +32,7 @@ export interface ApiResponseState {
   sizeBytes: number;
   elapsedMs: number;
   finalUrl: string;
+  via?: ProxySource;
 }
 
 export interface HistoryEntry {

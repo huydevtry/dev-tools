@@ -26,7 +26,12 @@ import type {
   HistoryEntry,
   HttpMethod,
   KeyValueRow,
+  ProxyMode,
 } from './types';
+import {
+  executeProxyRequest,
+  getConfiguredSelfHostedProxyUrl,
+} from './utils/proxyClient';
 import {
   buildRequestBody,
   buildRequestHeaders,
@@ -103,6 +108,8 @@ export function ApiTesterTool(_props: ToolComponentProps) {
   const [showHistory, setShowHistory] = useState(false);
 
   const [history, setHistory] = useLocalStorage<HistoryEntry[]>('api-tester:history', []);
+  const [proxyMode, setProxyMode] = useLocalStorage<ProxyMode>('api-tester:proxy-mode', 'auto');
+  const hasSelfHostedProxy = Boolean(getConfiguredSelfHostedProxyUrl());
   const abortRef = useRef<AbortController | null>(null);
 
   const applyCurlIfValid = (rawText: string): boolean => {
@@ -177,58 +184,18 @@ export function ApiTesterTool(_props: ToolComponentProps) {
     const compiledBody = buildRequestBody(method, bodyMode, bodyText, formRows);
 
     try {
-      const proxyRes = await fetch('/api/proxy', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      const { response: nextResponse } = await executeProxyRequest(
+        {
           url: targetUrl,
           method,
           headers: compiledHeaders,
           body: compiledBody,
-        }),
-        signal: controller.signal,
-      });
-
-      const rawProxyBody = await proxyRes.text();
-      let payload:
-        | {
-            error?: string;
-            status?: number;
-            statusText?: string;
-            headers?: Array<[string, string]>;
-            body?: string;
-            sizeBytes?: number;
-            elapsedMs?: number;
-            finalUrl?: string;
-          }
-        | undefined;
-
-      if (rawProxyBody) {
-        try {
-          payload = JSON.parse(rawProxyBody) as typeof payload;
-        } catch {
-          throw new Error(
-            `Proxy endpoint /api/proxy returned invalid JSON (HTTP ${proxyRes.status}).`,
-          );
-        }
-      }
-
-      if (!proxyRes.ok || !payload || typeof payload.status !== 'number') {
-        throw new Error(
-          payload?.error ||
-            `Proxy endpoint /api/proxy failed (HTTP ${proxyRes.status}). Make sure the dev server or Worker is running.`,
-        );
-      }
-
-      const nextResponse: ApiResponseState = {
-        status: payload.status,
-        statusText: payload.statusText ?? '',
-        headers: payload.headers ?? [],
-        body: payload.body ?? '',
-        sizeBytes: payload.sizeBytes ?? 0,
-        elapsedMs: payload.elapsedMs ?? 0,
-        finalUrl: payload.finalUrl ?? targetUrl,
-      };
+        },
+        {
+          mode: proxyMode,
+          signal: controller.signal,
+        },
+      );
 
       setResponse(nextResponse);
 
@@ -305,6 +272,19 @@ export function ApiTesterTool(_props: ToolComponentProps) {
         description="Send HTTP requests via serverless proxy and inspect responses."
         actions={
           <div className="flex items-center gap-2">
+            {hasSelfHostedProxy && (
+              <select
+                value={proxyMode}
+                onChange={(e) => setProxyMode(e.target.value as ProxyMode)}
+                aria-label="Proxy Mode"
+                title="Select request proxy route"
+                className="h-7 rounded-md border border-slate-200 bg-white px-2 text-xs font-medium text-slate-700 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+              >
+                <option value="auto">Proxy: Auto (Fallback)</option>
+                <option value="self-hosted">Proxy: Home Server</option>
+                <option value="worker">Proxy: CF Worker</option>
+              </select>
+            )}
             <button
               type="button"
               onClick={() => setShowHistory((prev) => !prev)}
@@ -710,6 +690,23 @@ export function ApiTesterTool(_props: ToolComponentProps) {
                 <span className="text-slate-500 dark:text-slate-400">
                   {formatBytes(response.sizeBytes)}
                 </span>
+                {hasSelfHostedProxy && response.via && (
+                  <span
+                    className={`rounded border px-1.5 py-0.5 text-[11px] font-medium ${
+                      response.via === 'self-hosted'
+                        ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                        : response.via === 'worker-fallback'
+                          ? 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300'
+                          : 'border-slate-200 bg-slate-100 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                    }`}
+                  >
+                    {response.via === 'self-hosted'
+                      ? 'Home Server'
+                      : response.via === 'worker-fallback'
+                        ? 'CF Worker (Fallback)'
+                        : 'CF Worker'}
+                  </span>
+                )}
               </div>
             )}
           </div>
