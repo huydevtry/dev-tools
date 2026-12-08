@@ -46,7 +46,7 @@ src/
 2. **Always Lazy-Load Tools**: Register tools in `src/tools/registry.ts` using `React.lazy(() => import('./<tool-id>'))`. Never statically import tool components into `registry.ts`, `AppShell.tsx`, or `DashboardPage.tsx`.
 3. **Export Both Named & Default**: Every `src/tools/<tool-id>/index.tsx` MUST export a `default` React component accepting `ToolComponentProps` (`{ routeParam?: string }`) so `React.lazy()` works cleanly.
 4. **Do Not Break Existing Routes & Storage**:
-   - Preserve `/s/:shareId` routing to `json-view` in `src/core/router.tsx`.
+   - Preserve existing shortlink routes (`/s/:shareId` → `json-view`, `/m/:shareId` → `markdown-preview`, `/r/:shareId` → `api-tester`) in `src/core/router.tsx`.
    - Preserve existing `localStorage` keys (`json-view:*`, `devtools:*`).
    - For new tools that persist state, namespace keys as `<tool-id>:<key>`.
 
@@ -75,8 +75,8 @@ src/
 ### SEO & Semantic HTML
 12. **Per-Tool SEO Metadata**: Every tool registered in `src/tools/registry.ts` MUST have a corresponding entry in `TOOL_SEO_ENTRIES` inside `src/core/seo/metadata.ts` (`title`, `description`, `keywords`, `features`).
     - `vite.config.ts` (`seoPrerenderPlugin`) reads `TOOL_SEO_ENTRIES` at build time to emit static `dist/tools/<tool-id>.html` files (with per-tool `<title>`, `<meta name="description">`, `<link rel="canonical">`, Open Graph / Twitter tags, JSON-LD `WebApplication` + `BreadcrumbList`, and `<noscript>` fallback) plus `dist/sitemap.xml`.
-    - `src/core/seo/useSeoMeta.ts` keeps `<head>` synchronized during SPA navigation and enforces `noindex, nofollow` on `/s/:shareId` and `not-found` routes.
-    - Keep `public/robots.txt` disallowing `/api/` and `/s/`, and keep `index.html`, `public/manifest.webmanifest`, and `public/og-image.svg` aligned when major tools are added.
+    - `src/core/seo/useSeoMeta.ts` keeps `<head>` synchronized during SPA navigation and enforces `noindex, nofollow` on shared link routes (`/s/:shareId`, `/m/:shareId`, `/r/:shareId`) and `not-found` routes.
+    - Keep `public/robots.txt` disallowing `/api/` and all shortlink prefixes (`/s/`, `/m/`, `/r/`, etc.), and keep `index.html`, `public/manifest.webmanifest`, and `public/og-image.svg` aligned when major tools are added.
 13. **Crawlable Links & Heading Hierarchy**:
     - Use semantic `<a href="/tools/<tool-id>">` links for route navigation (avoid `<div role="button">` for page navigation), while preserving modifier-key new-tab behavior.
     - Keep one `<h1>` per page (`<ToolHeader />` renders `<h1>` for tool views; `DashboardPage` renders `<h1>` for `/`).
@@ -170,3 +170,40 @@ Add a matching entry to `TOOL_SEO_ENTRIES` so build-time prerendering, `sitemap.
 ### Step 5: Add Unit Tests & Verify
 1. Add unit tests for pure utility functions in `src/tools/<tool-id>/utils/__tests__/*.test.ts`.
 2. Run `npm test && npm run build` and confirm all tests (including `src/core/seo/__tests__/metadata.test.ts`) pass, Vite emits a separate lazy chunk for the new tool, and `dist/tools/<tool-id>.html` + `dist/sitemap.xml` are generated.
+
+---
+
+## 4. Skill: How to Add Shortlink Sharing to a Tool
+
+Follow these steps whenever asked to add shortlink sharing (like `/s/:id`, `/m/:id`, `/r/:id`) to an existing or new tool, reusing the unified `/api/share` Cloudflare Worker + KV backend (`worker/index.ts`):
+
+### Step 1: Extend the Worker Share API (`worker/index.ts`)
+1. Add the tool ID to `ShareToolId` (e.g., `'json-view' | 'markdown-preview' | 'api-tester' | '<tool-id>'`).
+2. Enforce an appropriate payload size limit in `handleCreateShare` (e.g., `200_000` bytes for text/config payloads, `1_000_000` max).
+3. Update `sanitizePane` default title for the tool and return a unique single-letter shortlink prefix in `url` (e.g., `/${prefix}/${id}`).
+4. Add `POST /api/share` and `GET /api/share/:id` tests in `worker/__tests__/index.test.ts`.
+
+### Step 2: Register Shortlink Route, SEO & Robots
+1. **Router (`src/core/router.tsx`)**: Match `^\/<prefix>\/([A-Za-z0-9]{6,12})$` in `parseRoute` and return `{ view: 'tool', toolId: '<tool-id>', routeParam: match[1] }`. Add a test case in `src/core/__tests__/router.test.ts`.
+2. **SEO (`src/core/seo/useSeoMeta.ts`)**: Handle `route.toolId === '<tool-id>'` inside `if (route.view === 'tool' && route.routeParam)` so shared links get a descriptive `<title>`, `noindex, nofollow` robots meta, and canonical URL pointing to `/tools/<tool-id>`.
+3. **Robots (`public/robots.txt`)**: Add `Disallow: /<prefix>/`.
+
+### Step 3: Create Share Utilities (`src/tools/<tool-id>/utils/shareApi.ts`)
+- Extract pure `serialize*` / `parse*`, `derive*Title`, and `extract*ShareIdFromPath` functions so they can be unit-tested in `src/tools/<tool-id>/utils/__tests__/shareApi.test.ts`.
+- **Security**: Exclude sensitive credentials/secrets (tokens, passwords, API keys) by default unless the user explicitly opts in.
+- Implement `create*ShareLink` (`POST /api/share` with `tool: '<tool-id>'`, `type: 'single'`) and `fetchShared*` (`GET /api/share/:id`).
+
+### Step 4: Build a Lazy-Loaded Share Modal (`src/tools/<tool-id>/components/*ShareModal.tsx`)
+- Lazy-load the modal in the tool's `index.tsx` via `React.lazy(...)` + `<Suspense fallback={null}>` so it is emitted as a separate chunk.
+- **Mandatory Public Link Warning**: Always include the standard amber warning banner at the top of the modal body (matching `ShareModal.tsx`, `MarkdownShareModal.tsx`, and `ApiShareModal.tsx`):
+  - `AlertTriangle` icon + **"Public Link Warning"** heading
+  - Copy explaining that shared data is stored publicly and anyone with the link can view it, advising against including passwords, API keys, tokens, or sensitive information.
+- Include title input, TTL selector (`1 day`, `7 days (Recommended)`, `30 days (Max)`), payload size vs. limit indicator, and Copy / Open link actions for the generated URL.
+
+### Step 5: Wire Into the Tool (`src/tools/<tool-id>/index.tsx`)
+1. Accept `{ routeParam: initialShareId }: ToolComponentProps`.
+2. Add a **Share** button (`Share2` icon) in `ToolHeader` `actions` (disabled when input/target is empty).
+3. Fetch and hydrate state in a `useEffect` when `initialShareId` is set, and show a dismissible status banner (`/<prefix>/:id`) that resets to `/tools/<tool-id>` via `navigateToTool('<tool-id>', { replace: true })` when dismissed.
+
+### Step 6: Verify
+Run `npm test && npm run build` and confirm all Vitest suites pass and the modal is code-split into its own chunk.

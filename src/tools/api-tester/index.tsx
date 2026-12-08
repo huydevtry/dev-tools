@@ -4,7 +4,10 @@ import { json } from '@codemirror/lang-json';
 import { oneDark } from '@codemirror/theme-one-dark';
 import {
   AlertCircle,
+  ArrowUpRight,
+  Braces,
   Clock,
+  FileCode2,
   History,
   Link2,
   Loader2,
@@ -23,6 +26,7 @@ import { useRouter } from '../../core/router';
 import type { ToolComponentProps } from '../../core/types/tool';
 import { KeyValueEditor } from './components/KeyValueEditor';
 import {
+  deriveRequestTitle,
   extractApiShareIdFromPath,
   fetchSharedApiRequest,
   parseSharedRequest,
@@ -45,6 +49,7 @@ import {
   getConfiguredSelfHostedProxyUrl,
 } from './utils/proxyClient';
 import {
+  buildCurlCommand,
   buildRequestBody,
   buildRequestHeaders,
   formatBytes,
@@ -98,7 +103,7 @@ function statusBadgeClass(status: number): string {
 
 export function ApiTesterTool({ routeParam: initialShareId }: ToolComponentProps) {
   const { theme } = useTheme();
-  const { navigateToTool } = useRouter();
+  const { route, navigateToTool } = useRouter();
 
   const [method, setMethod] = useState<HttpMethod>('GET');
   const [url, setUrl] = useState('');
@@ -288,11 +293,18 @@ export function ApiTesterTool({ routeParam: initialShareId }: ToolComponentProps
     }
   };
 
-  useKeyboardShortcut({ key: 'Enter', metaOrCtrl: true }, () => {
-    if (!loading) {
-      void handleSend();
-    }
-  });
+  useKeyboardShortcut(
+    {
+      key: 'Enter',
+      metaOrCtrl: true,
+      enabled: route.view === 'tool' && route.toolId === 'api-tester',
+    },
+    () => {
+      if (!loading) {
+        void handleSend();
+      }
+    },
+  );
 
   const loadHistoryEntry = (entry: HistoryEntry) => {
     setMethod(entry.method);
@@ -312,6 +324,23 @@ export function ApiTesterTool({ routeParam: initialShareId }: ToolComponentProps
     return tryFormatJson(response.body);
   }, [response]);
 
+  const handleOpenInJsonViewer = () => {
+    if (!formattedResponse.isJson) return;
+    const title = deriveRequestTitle(method, url);
+    try {
+      localStorage.setItem('json-view:left-text', formattedResponse.formatted);
+      localStorage.setItem('json-view:left-title', title);
+    } catch {
+      // Ignore storage quota errors and still navigate
+    }
+    window.dispatchEvent(
+      new CustomEvent('json-view:load', {
+        detail: { text: formattedResponse.formatted, title },
+      }),
+    );
+    navigateToTool('json-view');
+  };
+
   const rawResponseText = useMemo(() => {
     if (!response) return '';
     const statusLine = `HTTP ${response.status} ${response.statusText}`.trim();
@@ -321,6 +350,20 @@ export function ApiTesterTool({ routeParam: initialShareId }: ToolComponentProps
 
   const displayedBody =
     prettyJson && formattedResponse.isJson ? formattedResponse.formatted : (response?.body ?? '');
+
+  const curlCommand = useMemo(
+    () =>
+      buildCurlCommand({
+        method,
+        url,
+        headerRows,
+        auth,
+        bodyMode,
+        bodyText,
+        formRows,
+      }),
+    [method, url, headerRows, auth, bodyMode, bodyText, formRows],
+  );
 
   const cmExtensions = useMemo(() => [json()], []);
 
@@ -354,7 +397,7 @@ export function ApiTesterTool({ routeParam: initialShareId }: ToolComponentProps
               <History className="h-3.5 w-3.5" />
               <span>History ({history.length})</span>
             </button>
-            {response && <CopyButton value={displayedBody} label="Copy Response" />}
+            {curlCommand && <CopyButton value={curlCommand} label="Copy cURL" />}
           </div>
         }
       />
@@ -833,17 +876,36 @@ export function ApiTesterTool({ routeParam: initialShareId }: ToolComponentProps
               <>
                 {responseTab === 'body' && (
                   <div className="flex flex-col gap-2">
-                    {formattedResponse.isJson && (
-                      <div className="flex items-center justify-end">
-                        <button
-                          type="button"
-                          onClick={() => setPrettyJson((prev) => !prev)}
-                          className="rounded border border-slate-200 px-2 py-0.5 text-[11px] font-medium text-slate-600 hover:bg-slate-50 cursor-pointer dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
-                        >
-                          {prettyJson ? 'Pretty JSON' : 'Raw Body'}
-                        </button>
-                      </div>
-                    )}
+                    <div className="flex items-center justify-end gap-1.5">
+                      {formattedResponse.isJson && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={handleOpenInJsonViewer}
+                            title="Open response in JSON Viewer"
+                            className="inline-flex items-center gap-1 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-700 transition-colors hover:bg-emerald-500/20 cursor-pointer dark:text-emerald-300"
+                          >
+                            <Braces className="h-3.5 w-3.5" />
+                            <span>JSON Viewer</span>
+                            <ArrowUpRight className="h-3 w-3 opacity-75" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setPrettyJson((prev) => !prev)}
+                            title={prettyJson ? 'Show raw response body' : 'Pretty-print JSON response'}
+                            className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100 cursor-pointer dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                          >
+                            <FileCode2 className="h-3.5 w-3.5" />
+                            <span>{prettyJson ? 'Pretty' : 'Raw'}</span>
+                          </button>
+                        </>
+                      )}
+                      <CopyButton
+                        value={displayedBody}
+                        label="Copy"
+                        title="Copy response body"
+                      />
+                    </div>
 
                     {formattedResponse.isJson && prettyJson ? (
                       <div className="overflow-hidden rounded-lg border border-slate-200 dark:border-slate-800">

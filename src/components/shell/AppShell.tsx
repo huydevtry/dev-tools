@@ -1,4 +1,4 @@
-import { Suspense, useEffect } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { useWorkspace } from '../../core/context/WorkspaceContext';
 import { useRouter } from '../../core/router';
@@ -46,14 +46,30 @@ export function AppShell() {
   const { recordRecentTool } = useWorkspace();
 
   const activeTool = route.view === 'tool' ? getToolById(route.toolId) : undefined;
+  const [mountedToolIds, setMountedToolIds] = useState<string[]>(() =>
+    activeTool ? [activeTool.id] : [],
+  );
+  const [routeParamsByTool, setRouteParamsByTool] = useState<Record<string, string | undefined>>(
+    () =>
+      route.view === 'tool' && activeTool && route.routeParam
+        ? { [activeTool.id]: route.routeParam }
+        : {},
+  );
 
   useSeoMeta(route, Boolean(activeTool));
 
   useEffect(() => {
-    if (activeTool) {
-      recordRecentTool(activeTool.id);
+    if (!activeTool) return;
+    setMountedToolIds((prev) => (prev.includes(activeTool.id) ? prev : [...prev, activeTool.id]));
+    if (route.view === 'tool' && route.routeParam) {
+      setRouteParamsByTool((prev) =>
+        prev[activeTool.id] === route.routeParam
+          ? prev
+          : { ...prev, [activeTool.id]: route.routeParam },
+      );
     }
-  }, [activeTool, recordRecentTool]);
+    recordRecentTool(activeTool.id);
+  }, [activeTool, route, recordRecentTool]);
 
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
@@ -65,11 +81,18 @@ export function AppShell() {
         <main className="min-w-0 flex-1 overflow-hidden">
           {route.view === 'dashboard' && <DashboardPage />}
 
-          {route.view === 'tool' && activeTool && (
-            <Suspense fallback={<ToolLoadingFallback />}>
-              <activeTool.component routeParam={route.routeParam} />
-            </Suspense>
-          )}
+          {mountedToolIds.map((toolId) => {
+            const tool = getToolById(toolId);
+            if (!tool) return null;
+            const isActive = route.view === 'tool' && activeTool?.id === toolId;
+            return (
+              <div key={toolId} className={isActive ? 'h-full' : 'hidden'} aria-hidden={!isActive}>
+                <Suspense fallback={<ToolLoadingFallback />}>
+                  <tool.component routeParam={routeParamsByTool[toolId]} />
+                </Suspense>
+              </div>
+            );
+          })}
 
           {route.view === 'tool' && !activeTool && (
             <NotFoundView path={pathname} onGoHome={() => navigateHome()} />

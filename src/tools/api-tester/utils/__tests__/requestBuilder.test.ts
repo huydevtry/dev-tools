@@ -7,6 +7,7 @@ import {
   parseQueryParamsFromUrl,
 } from '../urlParams';
 import {
+  buildCurlCommand,
   buildRequestBody,
   buildRequestHeaders,
   formatBytes,
@@ -106,5 +107,23 @@ describe('requestBuilder', () => {
   it('formats byte sizes cleanly', () => {
     expect(formatBytes(512)).toBe('512 B');
     expect(formatBytes(2048)).toBe('2.00 KB');
+  });
+
+  it('builds a valid curl command with method, headers, and escaped body', () => {
+    const cmd = buildCurlCommand({
+      method: 'POST',
+      url: 'api.example.com/items?ok=1',
+      headerRows: [createKeyValueRow('X-Custom', "a'b", true)],
+      auth: { ...NO_AUTH, type: 'bearer', bearerToken: 'tok123' },
+      bodyMode: 'json',
+      bodyText: '{"msg":"it\'s ok"}',
+      formRows: [],
+    });
+
+    expect(cmd).toContain("curl -X POST 'https://api.example.com/items?ok=1'");
+    expect(cmd).toContain("-H 'X-Custom: a'\\''b'");
+    expect(cmd).toContain("-H 'Authorization: Bearer tok123'");
+    expect(cmd).toContain("-H 'Content-Type: application/json'");
+    expect(cmd).toContain("-d '{\"msg\":\"it'\\''s ok\"}'");
   });
 });

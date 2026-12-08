@@ -1,4 +1,5 @@
 import type { AuthConfig, BodyMode, HttpMethod, KeyValueRow } from '../types';
+import { normalizeUrl } from './urlParams';
 
 export function encodeBasicAuth(username: string, password: string): string {
   const bytes = new TextEncoder().encode(`${username}:${password}`);
@@ -102,4 +103,49 @@ export function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(2)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+function escapeShellSingleQuotes(value: string): string {
+  return `'${value.replace(/'/g, "'\\''")}'`;
+}
+
+export function buildCurlCommand(options: {
+  method: HttpMethod;
+  url: string;
+  headerRows: KeyValueRow[];
+  auth: AuthConfig;
+  bodyMode: BodyMode;
+  bodyText: string;
+  formRows: KeyValueRow[];
+}): string {
+  const targetUrl = normalizeUrl(options.url);
+  if (!targetUrl) return '';
+
+  const head =
+    options.method !== 'GET'
+      ? `curl -X ${options.method} ${escapeShellSingleQuotes(targetUrl)}`
+      : `curl ${escapeShellSingleQuotes(targetUrl)}`;
+  const parts: string[] = [head];
+
+  const headers = buildRequestHeaders(
+    options.headerRows,
+    options.auth,
+    options.bodyMode,
+    options.method,
+  );
+  for (const [key, value] of Object.entries(headers)) {
+    parts.push(`-H ${escapeShellSingleQuotes(`${key}: ${value}`)}`);
+  }
+
+  const body = buildRequestBody(
+    options.method,
+    options.bodyMode,
+    options.bodyText,
+    options.formRows,
+  );
+  if (body !== undefined && body.length > 0) {
+    parts.push(`-d ${escapeShellSingleQuotes(body)}`);
+  }
+
+  return parts.join(' \\\n  ');
 }

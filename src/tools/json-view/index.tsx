@@ -74,6 +74,23 @@ export function JsonViewTool({ routeParam }: ToolComponentProps) {
   }, [rightTitle]);
 
   useEffect(() => {
+    const onLoadJson = (event: Event) => {
+      const detail = (event as CustomEvent<{ text?: string; title?: string }>).detail;
+      if (typeof detail?.text === 'string') {
+        setLeftText(detail.text);
+        setLeftMode('text');
+        if (typeof detail.title === 'string' && detail.title.trim()) {
+          setLeftTitle(detail.title.trim());
+        }
+        setLoadedShareId(null);
+        setShareError(null);
+      }
+    };
+    window.addEventListener('json-view:load', onLoadJson);
+    return () => window.removeEventListener('json-view:load', onLoadJson);
+  }, []);
+
+  useEffect(() => {
     if (!initialShareId) return;
 
     let cancelled = false;

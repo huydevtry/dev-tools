@@ -136,6 +136,18 @@ export function ApiShareModal({ open, onClose, request }: ApiShareModalProps) {
 
         {/* Body */}
         <div className="space-y-4 p-4">
+          {/* Public Data Warning */}
+          <div className="flex items-start gap-2.5 rounded-lg border border-amber-300/80 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+            <div className="space-y-0.5 leading-relaxed">
+              <div className="font-semibold">Public Link Warning</div>
+              <p className="text-[11px] opacity-90">
+                Shared data is stored publicly and anyone with the link can view it. Do not
+                include passwords, API keys, tokens, or sensitive information.
+              </p>
+            </div>
+          </div>
+
           {!result ? (
             <>
               <div>

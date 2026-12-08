@@ -8,6 +8,7 @@ interface CopyButtonProps {
   className?: string;
   size?: 'sm' | 'md';
   disabled?: boolean;
+  title?: string;
 }
 
 export function CopyButton({
@@ -17,6 +18,7 @@ export function CopyButton({
   className = '',
   size = 'sm',
   disabled = false,
+  title,
 }: CopyButtonProps) {
   const { copied, copy } = useClipboard();
 
@@ -28,6 +30,7 @@ export function CopyButton({
       type="button"
       disabled={disabled || !value}
       onClick={() => void copy(value)}
+      title={title}
       className={`inline-flex items-center rounded-md border font-medium transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-45 ${
         copied
           ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'

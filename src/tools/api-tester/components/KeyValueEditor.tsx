@@ -1,4 +1,4 @@
-import { Plus, Trash2 } from 'lucide-react';
+import { Check, Plus, Trash2 } from 'lucide-react';
 import type { KeyValueRow } from '../types';
 import { createKeyValueRow } from '../utils/urlParams';
 
@@ -50,13 +50,20 @@ export function KeyValueEditor({
               {rows.map((row) => (
                 <tr key={row.id} className="bg-white dark:bg-slate-900">
                   <td className="px-2 py-1 text-center">
-                    <input
-                      type="checkbox"
-                      checked={row.enabled}
-                      onChange={(e) => updateRow(row.id, { enabled: e.target.checked })}
-                      aria-label="Enable row"
-                      className="h-3.5 w-3.5 cursor-pointer accent-emerald-600"
-                    />
+                    <button
+                      type="button"
+                      role="checkbox"
+                      aria-checked={row.enabled}
+                      aria-label={row.enabled ? 'Disable row' : 'Enable row'}
+                      onClick={() => updateRow(row.id, { enabled: !row.enabled })}
+                      className={`inline-flex h-4 w-4 items-center justify-center rounded border transition-colors cursor-pointer ${
+                        row.enabled
+                          ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-600 hover:bg-emerald-500/25 dark:text-emerald-400'
+                          : 'border-slate-300 bg-transparent text-transparent hover:border-slate-400 dark:border-slate-700 dark:hover:border-slate-500'
+                      }`}
+                    >
+                      <Check className="h-2.5 w-2.5 stroke-[3]" />
+                    </button>
                   </td>
                   <td className="px-1.5 py-1">
                     <input
