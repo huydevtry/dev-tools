@@ -15,8 +15,5 @@
       "binding": "SHARED_JSON",
       "id": "49d90c954d0947d382fead755655f172"
     }
-  ],
-  "vars": {
-    "VITE_PROXY_URL": "https://proxy.prodevkit.app/api/proxy"
-  }
+  ]
 }
