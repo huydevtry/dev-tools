@@ -4,8 +4,6 @@ import { json } from '@codemirror/lang-json';
 import { oneDark } from '@codemirror/theme-one-dark';
 import {
   AlertCircle,
-  ArrowUpRight,
-  Braces,
   Clock,
   FileCode2,
   History,
@@ -18,6 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import { CopyButton } from '../../components/ui/CopyButton';
+import { OpenInJsonViewerButton } from '../../components/ui/OpenInJsonViewerButton';
 import { ResizableSplitPane } from '../../components/ui/ResizableSplitPane';
 import { ToolHeader } from '../../components/ui/ToolHeader';
 import { useTheme } from '../../core/context/ThemeContext';
@@ -324,23 +323,6 @@ export function ApiTesterTool({ routeParam: initialShareId }: ToolComponentProps
     if (!response) return { formatted: '', isJson: false };
     return tryFormatJson(response.body);
   }, [response]);
-
-  const handleOpenInJsonViewer = () => {
-    if (!formattedResponse.isJson) return;
-    const title = deriveRequestTitle(method, url);
-    try {
-      localStorage.setItem('json-view:left-text', formattedResponse.formatted);
-      localStorage.setItem('json-view:left-title', title);
-    } catch {
-      // Ignore storage quota errors and still navigate
-    }
-    window.dispatchEvent(
-      new CustomEvent('json-view:load', {
-        detail: { text: formattedResponse.formatted, title },
-      }),
-    );
-    navigateToTool('json-view');
-  };
 
   const rawResponseText = useMemo(() => {
     if (!response) return '';
@@ -882,16 +864,10 @@ export function ApiTesterTool({ routeParam: initialShareId }: ToolComponentProps
                     <div className="flex items-center justify-end gap-1.5">
                       {formattedResponse.isJson && (
                         <>
-                          <button
-                            type="button"
-                            onClick={handleOpenInJsonViewer}
-                            title="Open response in JSON Viewer"
-                            className="inline-flex items-center gap-1 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-700 transition-colors hover:bg-emerald-500/20 cursor-pointer dark:text-emerald-300"
-                          >
-                            <Braces className="h-3.5 w-3.5" />
-                            <span>JSON Viewer</span>
-                            <ArrowUpRight className="h-3 w-3 opacity-75" />
-                          </button>
+                          <OpenInJsonViewerButton
+                            value={formattedResponse.formatted}
+                            title={deriveRequestTitle(method, url)}
+                          />
                           <button
                             type="button"
                             onClick={() => setPrettyJson((prev) => !prev)}

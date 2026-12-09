@@ -10,6 +10,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { CopyButton } from '../../components/ui/CopyButton';
+import { OpenInJsonViewerButton } from '../../components/ui/OpenInJsonViewerButton';
 import { ResizableSplitPane } from '../../components/ui/ResizableSplitPane';
 import { ToolHeader } from '../../components/ui/ToolHeader';
 import type { ToolComponentProps } from '../../core/types/tool';
@@ -441,6 +442,9 @@ export function JwtDebuggerTool(_props: ToolComponentProps) {
                 </span>
               </div>
               <div className="flex items-center gap-1.5">
+                {headerParse.value && (
+                  <OpenInJsonViewerButton value={headerText} title="JWT Header" />
+                )}
                 <button
                   type="button"
                   onClick={() => handleFormatJson('header')}
@@ -488,6 +492,9 @@ export function JwtDebuggerTool(_props: ToolComponentProps) {
                   <Clock className="h-3 w-3" />
                   <span>+ iat/exp</span>
                 </button>
+                {payloadParse.value && (
+                  <OpenInJsonViewerButton value={payloadText} title="JWT Payload" />
+                )}
                 <button
                   type="button"
                   onClick={() => handleFormatJson('payload')}

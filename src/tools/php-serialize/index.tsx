@@ -8,6 +8,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { CopyButton } from '../../components/ui/CopyButton';
+import { OpenInJsonViewerButton } from '../../components/ui/OpenInJsonViewerButton';
 import { ResizableSplitPane } from '../../components/ui/ResizableSplitPane';
 import { ToolHeader } from '../../components/ui/ToolHeader';
 import { useLocalStorage } from '../../core/hooks/useLocalStorage';
@@ -303,9 +304,14 @@ export function PhpSerializeTool(_props: ToolComponentProps) {
               <span className="font-medium text-slate-700 dark:text-slate-200">
                 {mode === 'unserialize' ? 'JSON Output' : 'PHP Serialized Output'}
               </span>
-              <span className="text-slate-500 dark:text-slate-400">
-                {output.length.toLocaleString()} chars · {outputBytes.toLocaleString()} bytes
-              </span>
+              <div className="flex items-center gap-2">
+                {mode === 'unserialize' && !error && output && (
+                  <OpenInJsonViewerButton value={output} title="PHP Unserialized" />
+                )}
+                <span className="text-slate-500 dark:text-slate-400">
+                  {output.length.toLocaleString()} chars · {outputBytes.toLocaleString()} bytes
+                </span>
+              </div>
             </div>
 
             {mode === 'unserialize' &&

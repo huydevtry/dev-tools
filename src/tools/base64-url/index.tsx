@@ -11,6 +11,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { CopyButton } from '../../components/ui/CopyButton';
+import { OpenInJsonViewerButton } from '../../components/ui/OpenInJsonViewerButton';
 import { ResizableSplitPane } from '../../components/ui/ResizableSplitPane';
 import { ToolHeader } from '../../components/ui/ToolHeader';
 import type { ToolComponentProps } from '../../core/types/tool';
@@ -368,7 +369,25 @@ export function Base64UrlTool(_props: ToolComponentProps) {
               <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
                 Output ({direction === 'encode' ? 'Encoded' : 'Plain text'})
               </span>
-              <CopyButton value={textOutput} disabled={Boolean(textError)} />
+              <div className="flex items-center gap-1.5">
+                {!textError &&
+                  (() => {
+                    const trimmed = textOutput.trim();
+                    if (!trimmed.startsWith('{') && !trimmed.startsWith('[')) return false;
+                    try {
+                      JSON.parse(trimmed);
+                      return true;
+                    } catch {
+                      return false;
+                    }
+                  })() && (
+                    <OpenInJsonViewerButton
+                      value={textOutput}
+                      title="Base64 Decoded JSON"
+                    />
+                  )}
+                <CopyButton value={textOutput} disabled={Boolean(textError)} />
+              </div>
             </div>
             {textError ? (
               <div className="p-4 text-xs text-rose-600 dark:text-rose-400">
