@@ -1,5 +1,6 @@
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { AlertCircle, Link2, Loader2, X } from 'lucide-react';
+import { ResizableSplitPane } from '../../components/ui/ResizableSplitPane';
 import { useTheme } from '../../core/context/ThemeContext';
 import { useRouter } from '../../core/router';
 import type { ToolComponentProps } from '../../core/types/tool';
@@ -243,58 +244,64 @@ export function JsonViewTool({ routeParam }: ToolComponentProps) {
       )}
 
       {/* Dual-Pane Workspace + Center Compare Bar */}
-      <div className="flex flex-1 flex-col overflow-hidden p-2 gap-2 lg:flex-row lg:gap-0 lg:p-2">
-        <section className="min-h-0 flex-1 overflow-hidden">
-          <DocumentPane
-            title={leftTitle}
-            onTitleChange={setLeftTitle}
-            rawText={leftText}
-            onRawTextChange={setLeftText}
-            parseResult={leftParsed}
-            mode={leftMode}
-            onModeChange={setLeftMode}
-            theme={theme}
-            indent={leftIndent}
-            onIndentChange={setLeftIndent}
-            diffMap={diffResult?.leftMap}
-            activeDiffPath={activeDiffPath}
-            onShare={() => setShareTarget('left')}
+      <ResizableSplitPane
+        storageKey="json-view:split"
+        className="gap-2 overflow-hidden p-2 lg:gap-0 lg:p-2"
+        left={
+          <section className="min-h-0 flex-1 overflow-hidden">
+            <DocumentPane
+              title={leftTitle}
+              onTitleChange={setLeftTitle}
+              rawText={leftText}
+              onRawTextChange={setLeftText}
+              parseResult={leftParsed}
+              mode={leftMode}
+              onModeChange={setLeftMode}
+              theme={theme}
+              indent={leftIndent}
+              onIndentChange={setLeftIndent}
+              diffMap={diffResult?.leftMap}
+              activeDiffPath={activeDiffPath}
+              onShare={() => setShareTarget('left')}
+            />
+          </section>
+        }
+        centerSlot={
+          <CenterCompareBar
+            onCopyRightToLeft={() => setLeftText(rightText)}
+            onCopyLeftToRight={() => setRightText(leftText)}
+            onSwap={handleSwap}
+            compareEnabled={compareEnabled}
+            onToggleCompare={handleToggleCompare}
+            bothValid={bothValid}
+            summary={diffResult?.summary ?? null}
+            activeDiffIndex={clampedDiffIndex}
+            onPrevDiff={handlePrevDiff}
+            onNextDiff={handleNextDiff}
+            onShareCompare={() => setShareTarget('compare')}
+            canShareCompare={Boolean(leftText && rightText)}
           />
-        </section>
-
-        <CenterCompareBar
-          onCopyRightToLeft={() => setLeftText(rightText)}
-          onCopyLeftToRight={() => setRightText(leftText)}
-          onSwap={handleSwap}
-          compareEnabled={compareEnabled}
-          onToggleCompare={handleToggleCompare}
-          bothValid={bothValid}
-          summary={diffResult?.summary ?? null}
-          activeDiffIndex={clampedDiffIndex}
-          onPrevDiff={handlePrevDiff}
-          onNextDiff={handleNextDiff}
-          onShareCompare={() => setShareTarget('compare')}
-          canShareCompare={Boolean(leftText && rightText)}
-        />
-
-        <section className="min-h-0 flex-1 overflow-hidden">
-          <DocumentPane
-            title={rightTitle}
-            onTitleChange={setRightTitle}
-            rawText={rightText}
-            onRawTextChange={setRightText}
-            parseResult={rightParsed}
-            mode={rightMode}
-            onModeChange={setRightMode}
-            theme={theme}
-            indent={rightIndent}
-            onIndentChange={setRightIndent}
-            diffMap={diffResult?.rightMap}
-            activeDiffPath={activeDiffPath}
-            onShare={() => setShareTarget('right')}
-          />
-        </section>
-      </div>
+        }
+        right={
+          <section className="min-h-0 flex-1 overflow-hidden">
+            <DocumentPane
+              title={rightTitle}
+              onTitleChange={setRightTitle}
+              rawText={rightText}
+              onRawTextChange={setRightText}
+              parseResult={rightParsed}
+              mode={rightMode}
+              onModeChange={setRightMode}
+              theme={theme}
+              indent={rightIndent}
+              onIndentChange={setRightIndent}
+              diffMap={diffResult?.rightMap}
+              activeDiffPath={activeDiffPath}
+              onShare={() => setShareTarget('right')}
+            />
+          </section>
+        }
+      />
 
       {shareTarget !== null && (
         <Suspense fallback={null}>

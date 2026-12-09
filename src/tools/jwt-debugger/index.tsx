@@ -10,6 +10,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { CopyButton } from '../../components/ui/CopyButton';
+import { ResizableSplitPane } from '../../components/ui/ResizableSplitPane';
 import { ToolHeader } from '../../components/ui/ToolHeader';
 import type { ToolComponentProps } from '../../core/types/tool';
 import type { JwtAlgorithm, JwtKeyConfig, VerificationResult } from './types';
@@ -350,9 +351,11 @@ export function JwtDebuggerTool(_props: ToolComponentProps) {
         }
       />
 
-      <div className="grid flex-1 grid-cols-1 gap-4 overflow-y-auto p-4 lg:grid-cols-2">
-        {/* Left: Encoded JWT */}
-        <section className="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+      <ResizableSplitPane
+        storageKey="jwt-debugger:split"
+        className="gap-3 overflow-y-auto p-4 lg:gap-0 lg:overflow-hidden"
+        left={
+        <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
           <div className="flex items-center justify-between border-b border-slate-200 px-3 py-2 dark:border-slate-800">
             <span className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
               Encoded Token
@@ -425,9 +428,9 @@ export function JwtDebuggerTool(_props: ToolComponentProps) {
             </div>
           </div>
         </section>
-
-        {/* Right: Decoded Header, Payload & Verify/Sign */}
-        <div className="flex flex-col gap-3 overflow-y-auto pr-0.5">
+        }
+        right={
+        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pr-0.5">
           {/* Header Card */}
           <section className="flex flex-col rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
             <div className="flex items-center justify-between border-b border-slate-200 px-3 py-2 dark:border-slate-800">
@@ -661,7 +664,8 @@ export function JwtDebuggerTool(_props: ToolComponentProps) {
             </div>
           </section>
         </div>
-      </div>
+        }
+      />
     </div>
   );
 }

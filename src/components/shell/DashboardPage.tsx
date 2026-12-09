@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowRight, Clock, Search, Star } from 'lucide-react';
+import { ArrowRight, Clock, Search } from 'lucide-react';
 import { useWorkspace } from '../../core/context/WorkspaceContext';
 import { useRouter } from '../../core/router';
 import {
@@ -14,14 +14,10 @@ import type { ToolDefinition } from '../../core/types/tool';
 
 function ToolCard({
   tool,
-  isFavorite,
   onOpen,
-  onToggleFavorite,
 }: {
   tool: ToolDefinition;
-  isFavorite: boolean;
   onOpen: () => void;
-  onToggleFavorite: () => void;
 }) {
   const Icon = tool.icon;
 
@@ -33,28 +29,13 @@ function ToolCard({
             <Icon className="h-4.5 w-4.5" />
           </div>
 
-          <div className="relative z-10 flex items-center gap-1.5">
-            {tool.badge && (
+          {tool.badge && (
+            <div className="relative z-10 flex items-center gap-1.5">
               <span className="rounded-full bg-sky-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-sky-600 dark:text-sky-400">
                 {tool.badge}
               </span>
-            )}
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onToggleFavorite();
-              }}
-              aria-label={isFavorite ? `Unfavorite ${tool.name}` : `Favorite ${tool.name}`}
-              className={`rounded-md p-1 transition-colors cursor-pointer ${
-                isFavorite
-                  ? 'text-amber-500 hover:bg-amber-500/10'
-                  : 'text-slate-400 hover:bg-slate-100 hover:text-amber-500 dark:hover:bg-slate-800'
-              }`}
-            >
-              <Star className={`h-4 w-4 ${isFavorite ? 'fill-current' : ''}`} />
-            </button>
-          </div>
+            </div>
+          )}
         </div>
 
         <h3 className="text-sm font-semibold text-slate-900 group-hover:text-emerald-600 dark:text-slate-100 dark:group-hover:text-emerald-400">
@@ -88,7 +69,7 @@ function ToolCard({
 
 export function DashboardPage() {
   const { navigateToTool } = useRouter();
-  const { favoriteIds, isFavorite, toggleFavorite, recentIds } = useWorkspace();
+  const { recentIds } = useWorkspace();
   const [query, setQuery] = useState(() => {
     if (typeof window === 'undefined') return '';
     return new URLSearchParams(window.location.search).get('q') ?? '';
@@ -108,14 +89,6 @@ export function DashboardPage() {
   }, []);
 
   const filteredTools = useMemo(() => searchTools(query), [query]);
-
-  const favoriteTools = useMemo(
-    () =>
-      favoriteIds
-        .map((id) => getToolById(id))
-        .filter((t): t is ToolDefinition => Boolean(t)),
-    [favoriteIds],
-  );
 
   const recentTools = useMemo(
     () =>
@@ -172,9 +145,7 @@ export function DashboardPage() {
                   <ToolCard
                     key={tool.id}
                     tool={tool}
-                    isFavorite={isFavorite(tool.id)}
                     onOpen={() => navigateToTool(tool.id)}
-                    onToggleFavorite={() => toggleFavorite(tool.id)}
                   />
                 ))}
               </div>
@@ -182,27 +153,6 @@ export function DashboardPage() {
           </section>
         ) : (
           <>
-            {/* Favorites */}
-            {favoriteTools.length > 0 && (
-              <section className="space-y-3">
-                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  <Star className="h-3.5 w-3.5 text-amber-500" />
-                  <span>Favorites</span>
-                </div>
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                  {favoriteTools.map((tool) => (
-                    <ToolCard
-                      key={`dash-fav-${tool.id}`}
-                      tool={tool}
-                      isFavorite={true}
-                      onOpen={() => navigateToTool(tool.id)}
-                      onToggleFavorite={() => toggleFavorite(tool.id)}
-                    />
-                  ))}
-                </div>
-              </section>
-            )}
-
             {/* Recently Used */}
             {recentTools.length > 0 && (
               <section className="space-y-3">
@@ -215,9 +165,7 @@ export function DashboardPage() {
                     <ToolCard
                       key={`dash-recent-${tool.id}`}
                       tool={tool}
-                      isFavorite={isFavorite(tool.id)}
                       onOpen={() => navigateToTool(tool.id)}
-                      onToggleFavorite={() => toggleFavorite(tool.id)}
                     />
                   ))}
                 </div>
@@ -244,9 +192,7 @@ export function DashboardPage() {
                       <ToolCard
                         key={tool.id}
                         tool={tool}
-                        isFavorite={isFavorite(tool.id)}
                         onOpen={() => navigateToTool(tool.id)}
-                        onToggleFavorite={() => toggleFavorite(tool.id)}
                       />
                     ))}
                   </div>

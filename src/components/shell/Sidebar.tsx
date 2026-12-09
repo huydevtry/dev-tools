@@ -3,7 +3,6 @@ import {
   Home,
   PanelLeftClose,
   PanelLeftOpen,
-  Star,
   X,
 } from 'lucide-react';
 import { useWorkspace } from '../../core/context/WorkspaceContext';
@@ -21,16 +20,12 @@ function SidebarToolItem({
   tool,
   active,
   collapsed,
-  isFavorite,
   onSelect,
-  onToggleFavorite,
 }: {
   tool: ToolDefinition;
   active: boolean;
   collapsed: boolean;
-  isFavorite: boolean;
   onSelect: () => void;
-  onToggleFavorite: () => void;
 }) {
   const Icon = tool.icon;
 
@@ -60,25 +55,6 @@ function SidebarToolItem({
         <Icon className="h-4 w-4 shrink-0" />
         {!collapsed && <span className="truncate">{tool.shortName ?? tool.name}</span>}
       </a>
-
-      {!collapsed && (
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onToggleFavorite();
-          }}
-          title={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
-          aria-label={isFavorite ? `Unfavorite ${tool.name}` : `Favorite ${tool.name}`}
-          className={`mr-1 rounded p-1 transition-opacity cursor-pointer ${
-            isFavorite
-              ? 'text-amber-500 opacity-100'
-              : 'text-slate-400 opacity-0 group-hover:opacity-100 hover:text-amber-500'
-          }`}
-        >
-          <Star className={`h-3 w-3 ${isFavorite ? 'fill-current' : ''}`} />
-        </button>
-      )}
     </div>
   );
 }
@@ -92,9 +68,6 @@ function SidebarContent({
 }) {
   const { route, navigateHome, navigateToTool } = useRouter();
   const {
-    favoriteIds,
-    isFavorite,
-    toggleFavorite,
     recentIds,
     sidebarCollapsed,
     toggleSidebar,
@@ -102,10 +75,6 @@ function SidebarContent({
 
   const activeToolId = route.view === 'tool' ? route.toolId : null;
   const isHome = route.view === 'dashboard';
-
-  const favoriteTools = favoriteIds
-    .map((id) => getToolById(id))
-    .filter((t): t is ToolDefinition => Boolean(t));
 
   const recentTools = recentIds
     .map((id) => getToolById(id))
@@ -148,29 +117,6 @@ function SidebarContent({
           </a>
         </div>
 
-        {/* Favorites */}
-        {!collapsed && favoriteTools.length > 0 && (
-          <div className="space-y-1">
-            <div className="flex items-center gap-1.5 px-2.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-              <Star className="h-3 w-3 text-amber-500" />
-              <span>Favorites</span>
-            </div>
-            <div className="space-y-0.5">
-              {favoriteTools.map((tool) => (
-                <SidebarToolItem
-                  key={`fav-${tool.id}`}
-                  tool={tool}
-                  active={activeToolId === tool.id}
-                  collapsed={false}
-                  isFavorite={true}
-                  onSelect={() => handleSelectTool(tool.id)}
-                  onToggleFavorite={() => toggleFavorite(tool.id)}
-                />
-              ))}
-            </div>
-          </div>
-        )}
-
         {/* Recent */}
         {!collapsed && recentTools.length > 0 && (
           <div className="space-y-1">
@@ -185,9 +131,7 @@ function SidebarContent({
                   tool={tool}
                   active={activeToolId === tool.id}
                   collapsed={false}
-                  isFavorite={isFavorite(tool.id)}
                   onSelect={() => handleSelectTool(tool.id)}
-                  onToggleFavorite={() => toggleFavorite(tool.id)}
                 />
               ))}
             </div>
@@ -215,9 +159,7 @@ function SidebarContent({
                     tool={tool}
                     active={activeToolId === tool.id}
                     collapsed={collapsed}
-                    isFavorite={isFavorite(tool.id)}
                     onSelect={() => handleSelectTool(tool.id)}
-                    onToggleFavorite={() => toggleFavorite(tool.id)}
                   />
                 ))}
               </div>

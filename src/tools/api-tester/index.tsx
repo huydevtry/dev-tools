@@ -18,6 +18,7 @@ import {
   X,
 } from 'lucide-react';
 import { CopyButton } from '../../components/ui/CopyButton';
+import { ResizableSplitPane } from '../../components/ui/ResizableSplitPane';
 import { ToolHeader } from '../../components/ui/ToolHeader';
 import { useTheme } from '../../core/context/ThemeContext';
 import { useKeyboardShortcut } from '../../core/hooks/useKeyboardShortcut';
@@ -560,9 +561,11 @@ export function ApiTesterTool({ routeParam: initialShareId }: ToolComponentProps
       )}
 
       {/* Main Split Workspace */}
-      <div className="grid flex-1 grid-cols-1 overflow-hidden lg:grid-cols-2">
-        {/* Request Builder Pane */}
-        <div className="flex flex-col overflow-hidden border-b border-slate-200 lg:border-r lg:border-b-0 dark:border-slate-800">
+      <ResizableSplitPane
+        storageKey="api-tester:split"
+        className="overflow-hidden"
+        left={
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden border-b border-slate-200 lg:border-r lg:border-b-0 dark:border-slate-800">
           <div className="flex items-center gap-1 border-b border-slate-200 bg-white px-3 pt-2 dark:border-slate-800 dark:bg-slate-900">
             {(
               [
@@ -793,10 +796,10 @@ export function ApiTesterTool({ routeParam: initialShareId }: ToolComponentProps
               </div>
             )}
           </div>
-        </div>
-
-        {/* Response Viewer Pane */}
-        <div className="flex flex-col overflow-hidden bg-white dark:bg-slate-900">
+          </div>
+        }
+        right={
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-white lg:border-l lg:border-slate-200 dark:bg-slate-900 dark:lg:border-slate-800">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-3 pt-2 dark:border-slate-800">
             <div className="flex items-center gap-1">
               {(
@@ -958,8 +961,9 @@ export function ApiTesterTool({ routeParam: initialShareId }: ToolComponentProps
               </>
             )}
           </div>
-        </div>
-      </div>
+          </div>
+        }
+      />
 
       {shareModalOpen && (
         <Suspense fallback={null}>

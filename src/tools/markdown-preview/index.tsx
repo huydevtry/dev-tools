@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { CopyButton } from '../../components/ui/CopyButton';
+import { ResizableSplitPane } from '../../components/ui/ResizableSplitPane';
 import { ToolHeader } from '../../components/ui/ToolHeader';
 import { useTheme } from '../../core/context/ThemeContext';
 import { useClipboard } from '../../core/hooks/useClipboard';
@@ -330,35 +331,50 @@ export function MarkdownPreviewTool({ routeParam: initialShareId }: ToolComponen
         </div>
       )}
 
-      <div
-        className={`grid min-h-0 flex-1 overflow-hidden ${
-          viewMode === 'split' ? 'grid-cols-1 lg:grid-cols-2' : 'grid-cols-1'
-        }`}
-      >
-        {viewMode !== 'preview' && (
-          <div
-            className={`min-h-0 overflow-hidden print:hidden ${
-              viewMode === 'split'
-                ? 'border-b border-slate-200 lg:border-r lg:border-b-0 dark:border-slate-800'
-                : ''
-            }`}
-          >
-            <MarkdownEditorPane
-              ref={editorHandleRef}
-              value={markdown}
-              onChange={setMarkdown}
-              theme={theme}
-              onFileDrop={(file) => void handleFileDrop(file)}
-            />
-          </div>
-        )}
+      {viewMode === 'split' ? (
+        <ResizableSplitPane
+          storageKey="markdown-preview:split"
+          className="min-h-0 overflow-hidden"
+          leftClassName="print:hidden"
+          rightClassName="print:block print:overflow-visible"
+          left={
+            <div className="min-h-0 flex-1 overflow-hidden border-b border-slate-200 lg:border-r lg:border-b-0 dark:border-slate-800">
+              <MarkdownEditorPane
+                ref={editorHandleRef}
+                value={markdown}
+                onChange={setMarkdown}
+                theme={theme}
+                onFileDrop={(file) => void handleFileDrop(file)}
+              />
+            </div>
+          }
+          right={
+            <div className="min-h-0 flex-1 overflow-hidden lg:border-l lg:border-slate-200 dark:lg:border-slate-800">
+              <MarkdownPreviewPane html={renderedHtml} />
+            </div>
+          }
+        />
+      ) : (
+        <div className="grid min-h-0 flex-1 grid-cols-1 overflow-hidden">
+          {viewMode === 'editor' && (
+            <div className="min-h-0 overflow-hidden print:hidden">
+              <MarkdownEditorPane
+                ref={editorHandleRef}
+                value={markdown}
+                onChange={setMarkdown}
+                theme={theme}
+                onFileDrop={(file) => void handleFileDrop(file)}
+              />
+            </div>
+          )}
 
-        {viewMode !== 'editor' && (
-          <div className="min-h-0 overflow-hidden print:block print:overflow-visible">
-            <MarkdownPreviewPane html={renderedHtml} />
-          </div>
-        )}
-      </div>
+          {viewMode === 'preview' && (
+            <div className="min-h-0 overflow-hidden print:block print:overflow-visible">
+              <MarkdownPreviewPane html={renderedHtml} />
+            </div>
+          )}
+        </div>
+      )}
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-slate-50 px-4 py-1.5 text-[11px] text-slate-500 print:hidden dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
         <div className="flex flex-wrap items-center gap-4">

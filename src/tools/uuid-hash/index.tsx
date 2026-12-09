@@ -12,6 +12,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { CopyButton } from '../../components/ui/CopyButton';
+import { ResizableSplitPane } from '../../components/ui/ResizableSplitPane';
 import { ToolHeader } from '../../components/ui/ToolHeader';
 import type { ToolComponentProps } from '../../core/types/tool';
 import {
@@ -141,9 +142,11 @@ export function UuidHashTool(_props: ToolComponentProps) {
         description="Generate v4 UUIDs and compute MD5 / SHA-1 / SHA-256 / SHA-384 / SHA-512 checksums for text and files (max 100 MB)."
       />
 
-      <div className="grid flex-1 grid-cols-1 gap-4 overflow-y-auto p-4 lg:grid-cols-2">
-        {/* UUID v4 Generator */}
-        <section className="flex flex-col rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+      <ResizableSplitPane
+        storageKey="uuid-hash:split"
+        className="gap-3 overflow-y-auto p-4 lg:gap-0 lg:overflow-hidden"
+        left={
+        <section className="flex min-h-0 flex-1 flex-col overflow-y-auto rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3 dark:border-slate-800">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
               UUID v4 Generator
@@ -201,9 +204,9 @@ export function UuidHashTool(_props: ToolComponentProps) {
             ))}
           </div>
         </section>
-
-        {/* Cryptographic Hash (Text & File) */}
-        <section className="flex flex-col rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+        }
+        right={
+        <section className="flex min-h-0 flex-1 flex-col overflow-y-auto rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-2.5 dark:border-slate-800">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
               Cryptographic Hash &amp; File Checksum
@@ -415,7 +418,8 @@ export function UuidHashTool(_props: ToolComponentProps) {
             </div>
           </div>
         </section>
-      </div>
+        }
+      />
     </div>
   );
 }

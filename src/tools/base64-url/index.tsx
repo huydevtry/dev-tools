@@ -11,6 +11,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { CopyButton } from '../../components/ui/CopyButton';
+import { ResizableSplitPane } from '../../components/ui/ResizableSplitPane';
 import { ToolHeader } from '../../components/ui/ToolHeader';
 import type { ToolComponentProps } from '../../core/types/tool';
 import {
@@ -322,8 +323,11 @@ export function Base64UrlTool(_props: ToolComponentProps) {
       />
 
       {inputMode === 'text' ? (
-        <div className="grid flex-1 grid-cols-1 gap-3 overflow-y-auto p-4 lg:grid-cols-2">
-          <div className="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+        <ResizableSplitPane
+          storageKey="base64-url:split"
+          className="gap-3 overflow-y-auto p-4 lg:gap-0 lg:overflow-hidden"
+          left={
+            <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
             <div className="flex items-center justify-between border-b border-slate-200 px-3 py-2 dark:border-slate-800">
               <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
                 Input ({direction === 'encode' ? 'Plain text' : 'Encoded'})
@@ -357,8 +361,9 @@ export function Base64UrlTool(_props: ToolComponentProps) {
               className="min-h-[240px] flex-1 resize-none bg-transparent p-3 font-mono text-xs leading-relaxed text-slate-900 outline-none dark:text-slate-100"
             />
           </div>
-
-          <div className="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+          }
+          right={
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
             <div className="flex items-center justify-between border-b border-slate-200 px-3 py-2 dark:border-slate-800">
               <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
                 Output ({direction === 'encode' ? 'Encoded' : 'Plain text'})
@@ -378,11 +383,15 @@ export function Base64UrlTool(_props: ToolComponentProps) {
               />
             )}
           </div>
-        </div>
+          }
+        />
       ) : direction === 'encode' ? (
         /* File / Image -> Base64 */
-        <div className="grid flex-1 grid-cols-1 gap-3 overflow-y-auto p-4 lg:grid-cols-2">
-          <div className="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+        <ResizableSplitPane
+          storageKey="base64-url:split"
+          className="gap-3 overflow-y-auto p-4 lg:gap-0 lg:overflow-hidden"
+          left={
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
             <div className="flex items-center justify-between border-b border-slate-200 px-3 py-2 dark:border-slate-800">
               <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
                 Source File / Image (Max 10 MB)
@@ -482,8 +491,9 @@ export function Base64UrlTool(_props: ToolComponentProps) {
               )}
             </div>
           </div>
-
-          <div className="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+          }
+          right={
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-3 py-2 dark:border-slate-800">
               <div className="flex flex-wrap items-center gap-1">
                 {formatOptions
@@ -530,11 +540,15 @@ export function Base64UrlTool(_props: ToolComponentProps) {
               className="min-h-[240px] flex-1 resize-none bg-transparent p-3 font-mono text-xs leading-relaxed text-slate-900 outline-none dark:text-slate-100"
             />
           </div>
-        </div>
+          }
+        />
       ) : (
         /* Base64 / Data URI -> File / Image */
-        <div className="grid flex-1 grid-cols-1 gap-3 overflow-y-auto p-4 lg:grid-cols-2">
-          <div className="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+        <ResizableSplitPane
+          storageKey="base64-url:split"
+          className="gap-3 overflow-y-auto p-4 lg:gap-0 lg:overflow-hidden"
+          left={
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
             <div className="flex items-center justify-between border-b border-slate-200 px-3 py-2 dark:border-slate-800">
               <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
                 Base64 or Data URI Input
@@ -588,8 +602,9 @@ export function Base64UrlTool(_props: ToolComponentProps) {
               className="min-h-[240px] flex-1 resize-none bg-transparent p-3 font-mono text-xs leading-relaxed text-slate-900 outline-none dark:text-slate-100"
             />
           </div>
-
-          <div className="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+          }
+          right={
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-3 py-2 dark:border-slate-800">
               <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
                 Decoded File &amp; Preview
@@ -671,7 +686,8 @@ export function Base64UrlTool(_props: ToolComponentProps) {
               )}
             </div>
           </div>
-        </div>
+          }
+        />
       )}
     </div>
   );

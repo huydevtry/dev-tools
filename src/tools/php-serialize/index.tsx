@@ -8,6 +8,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { CopyButton } from '../../components/ui/CopyButton';
+import { ResizableSplitPane } from '../../components/ui/ResizableSplitPane';
 import { ToolHeader } from '../../components/ui/ToolHeader';
 import { useLocalStorage } from '../../core/hooks/useLocalStorage';
 import type { ToolComponentProps } from '../../core/types/tool';
@@ -270,110 +271,113 @@ export function PhpSerializeTool(_props: ToolComponentProps) {
       )}
 
       {/* Dual-Pane Workspace */}
-      <div className="grid flex-1 grid-cols-1 gap-4 overflow-hidden p-4 lg:grid-cols-2">
-        {/* Input Pane */}
-        <div className="flex min-h-0 flex-col overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-          <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-3 py-2 text-xs dark:border-slate-800 dark:bg-slate-900/80">
-            <span className="font-medium text-slate-700 dark:text-slate-200">
-              {mode === 'unserialize' ? 'PHP Serialized Input' : 'JSON Input'}
-            </span>
-            <span className="text-slate-500 dark:text-slate-400">
-              {input.length.toLocaleString()} chars · {inputBytes.toLocaleString()} bytes
-            </span>
-          </div>
-          <textarea
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            spellCheck={false}
-            placeholder={
-              mode === 'unserialize'
-                ? 'Paste PHP serialize() string here, e.g. a:2:{s:4:"name";s:4:"John";s:3:"age";i:30;}'
-                : 'Paste JSON here, e.g. {"name":"John","age":30}'
-            }
-            className="flex-1 resize-none bg-transparent p-3 font-mono text-xs leading-relaxed text-slate-900 outline-none placeholder:text-slate-400 dark:text-slate-100 dark:placeholder:text-slate-500"
-          />
-        </div>
-
-        {/* Output Pane */}
-        <div className="flex min-h-0 flex-col overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-          <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-3 py-2 text-xs dark:border-slate-800 dark:bg-slate-900/80">
-            <span className="font-medium text-slate-700 dark:text-slate-200">
-              {mode === 'unserialize' ? 'JSON Output' : 'PHP Serialized Output'}
-            </span>
-            <span className="text-slate-500 dark:text-slate-400">
-              {output.length.toLocaleString()} chars · {outputBytes.toLocaleString()} bytes
-            </span>
-          </div>
-
-          {mode === 'unserialize' &&
-            !error &&
-            !recursiveUnserialize &&
-            nestedInfo &&
-            nestedInfo.count > 0 && (
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-800 dark:border-sky-900/50 dark:bg-sky-950/40 dark:text-sky-300">
-                <div className="flex items-center gap-2">
-                  <Layers className="h-3.5 w-3.5 shrink-0" />
-                  {nestedInfo.isTopLevelString ? (
-                    <span>
-                      Output is still a <strong>PHP serialized string</strong> (
-                      {nestedInfo.maxDepth} layers detected).
-                    </span>
-                  ) : (
-                    <span>
-                      Detected <strong>{nestedInfo.count}</strong> nested PHP serialized{' '}
-                      {nestedInfo.count === 1 ? 'field' : 'fields'} (
-                      <code className="rounded bg-sky-100 px-1 py-0.5 font-mono text-[11px] dark:bg-sky-900/60">
-                        {nestedInfo.paths.slice(0, 2).join(', ')}
-                        {nestedInfo.paths.length > 2 ? ', …' : ''}
-                      </code>
-                      ).
-                    </span>
-                  )}
-                </div>
-                <div className="flex items-center gap-3">
-                  {nestedInfo.isTopLevelString && unwrappedString !== null && (
-                    <button
-                      type="button"
-                      onClick={() => setInput(unwrappedString)}
-                      className="font-medium underline hover:no-underline cursor-pointer"
-                    >
-                      Unserialize Next Layer
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setRecursiveUnserialize(true)}
-                    className="font-medium underline hover:no-underline cursor-pointer"
-                  >
-                    {nestedInfo.isTopLevelString
-                      ? 'Unserialize All Layers'
-                      : 'Unserialize Nested Fields'}
-                  </button>
-                </div>
-              </div>
-            )}
-
-          {error ? (
-            <div className="m-3 flex items-start gap-2 rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-300">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-              <div className="min-w-0">
-                <p className="font-semibold">
-                  {mode === 'unserialize' ? 'Unserialize Error' : 'Serialize Error'}
-                </p>
-                <p className="mt-0.5 break-words font-mono">{error}</p>
-              </div>
+      <ResizableSplitPane
+        storageKey="php-serialize:split"
+        className="gap-3 overflow-hidden p-4 lg:gap-0"
+        left={
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-3 py-2 text-xs dark:border-slate-800 dark:bg-slate-900/80">
+              <span className="font-medium text-slate-700 dark:text-slate-200">
+                {mode === 'unserialize' ? 'PHP Serialized Input' : 'JSON Input'}
+              </span>
+              <span className="text-slate-500 dark:text-slate-400">
+                {input.length.toLocaleString()} chars · {inputBytes.toLocaleString()} bytes
+              </span>
             </div>
-          ) : (
             <textarea
-              readOnly
-              value={output}
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
               spellCheck={false}
-              placeholder="Converted output will appear here..."
+              placeholder={
+                mode === 'unserialize'
+                  ? 'Paste PHP serialize() string here, e.g. a:2:{s:4:"name";s:4:"John";s:3:"age";i:30;}'
+                  : 'Paste JSON here, e.g. {"name":"John","age":30}'
+              }
               className="flex-1 resize-none bg-transparent p-3 font-mono text-xs leading-relaxed text-slate-900 outline-none placeholder:text-slate-400 dark:text-slate-100 dark:placeholder:text-slate-500"
             />
-          )}
-        </div>
-      </div>
+          </div>
+        }
+        right={
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-3 py-2 text-xs dark:border-slate-800 dark:bg-slate-900/80">
+              <span className="font-medium text-slate-700 dark:text-slate-200">
+                {mode === 'unserialize' ? 'JSON Output' : 'PHP Serialized Output'}
+              </span>
+              <span className="text-slate-500 dark:text-slate-400">
+                {output.length.toLocaleString()} chars · {outputBytes.toLocaleString()} bytes
+              </span>
+            </div>
+
+            {mode === 'unserialize' &&
+              !error &&
+              !recursiveUnserialize &&
+              nestedInfo &&
+              nestedInfo.count > 0 && (
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-800 dark:border-sky-900/50 dark:bg-sky-950/40 dark:text-sky-300">
+                  <div className="flex items-center gap-2">
+                    <Layers className="h-3.5 w-3.5 shrink-0" />
+                    {nestedInfo.isTopLevelString ? (
+                      <span>
+                        Output is still a <strong>PHP serialized string</strong> (
+                        {nestedInfo.maxDepth} layers detected).
+                      </span>
+                    ) : (
+                      <span>
+                        Detected <strong>{nestedInfo.count}</strong> nested PHP serialized{' '}
+                        {nestedInfo.count === 1 ? 'field' : 'fields'} (
+                        <code className="rounded bg-sky-100 px-1 py-0.5 font-mono text-[11px] dark:bg-sky-900/60">
+                          {nestedInfo.paths.slice(0, 2).join(', ')}
+                          {nestedInfo.paths.length > 2 ? ', …' : ''}
+                        </code>
+                        ).
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-3">
+                    {nestedInfo.isTopLevelString && unwrappedString !== null && (
+                      <button
+                        type="button"
+                        onClick={() => setInput(unwrappedString)}
+                        className="font-medium underline hover:no-underline cursor-pointer"
+                      >
+                        Unserialize Next Layer
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setRecursiveUnserialize(true)}
+                      className="font-medium underline hover:no-underline cursor-pointer"
+                    >
+                      {nestedInfo.isTopLevelString
+                        ? 'Unserialize All Layers'
+                        : 'Unserialize Nested Fields'}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+            {error ? (
+              <div className="m-3 flex items-start gap-2 rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-300">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                <div className="min-w-0">
+                  <p className="font-semibold">
+                    {mode === 'unserialize' ? 'Unserialize Error' : 'Serialize Error'}
+                  </p>
+                  <p className="mt-0.5 break-words font-mono">{error}</p>
+                </div>
+              </div>
+            ) : (
+              <textarea
+                readOnly
+                value={output}
+                spellCheck={false}
+                placeholder="Converted output will appear here..."
+                className="flex-1 resize-none bg-transparent p-3 font-mono text-xs leading-relaxed text-slate-900 outline-none placeholder:text-slate-400 dark:text-slate-100 dark:placeholder:text-slate-500"
+              />
+            )}
+          </div>
+        }
+      />
     </div>
   );
 }
