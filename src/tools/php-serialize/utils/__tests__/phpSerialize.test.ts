@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   detectInputFormat,
+  detectNestedSerialized,
   serializeFromJson,
   serializePhp,
+  unserializeDeep,
   unserializePhp,
   unserializeToJson,
 } from '../phpSerialize';
@@ -153,6 +155,78 @@ describe('phpSerialize', () => {
       expect(detectInputFormat('{"a": 1}')).toBe('json');
       expect(detectInputFormat('[1, 2, 3]')).toBe('json');
       expect(detectInputFormat('   ')).toBe('unknown');
+    });
+  });
+
+  describe('detectNestedSerialized & unserializeDeep', () => {
+    it('detects double-serialized top-level string (including UTF-8 and nested JSON)', () => {
+      const doubleSerialized =
+        's:804:"a:9:{s:16:"notify_config_id";i:197;s:14:"config_section";s:8:"variable";s:10:"config_key";s:26:"NOTIFICATION_TOOL_TYPES_V2";s:11:"config_code";i:0;s:12:"config_value";s:509:"[{"key":"ALL","title":"Tất cả","maping_params_socket":"messageCount","in":["*"]},{"key":"SERVICE","title":"Quản lý internet","maping_params_socket":"isHighlightService","in":["SERVICE"]},{"key":"PAYMENT","title":"Thanh toán","maping_params_socket":"isHighlightPayment","in":["PAYMENT"]},{"key":"PROMOTION","title":"Ưu đãi","maping_params_socket":"isHighlightPromotion","in":["LOYALTY"]},{"key":"SYSTEM","title":"Cảnh báo hệ thống","maping_params_socket":"isHighlightSystem","in":["SYSTEM"]}]";s:14:"description_vi";N;s:14:"description_en";N;s:10:"is_deleted";i:0;s:13:"date_modified";s:19:"2026-10-05 09:11:57";}";';
+
+      const firstPass = unserializePhp(doubleSerialized);
+      expect(typeof firstPass).toBe('string');
+
+      const info = detectNestedSerialized(firstPass);
+      expect(info.isTopLevelString).toBe(true);
+      expect(info.count).toBe(1);
+      expect(info.maxDepth).toBe(2);
+      expect(info.paths).toEqual(['(root)']);
+
+      const deep = unserializePhp(doubleSerialized, { recursive: true }) as Record<
+        string,
+        unknown
+      >;
+      expect(deep.notify_config_id).toBe(197);
+      expect(deep.config_key).toBe('NOTIFICATION_TOOL_TYPES_V2');
+      expect(typeof deep.config_value).toBe('string');
+      expect(deep.description_vi).toBeNull();
+    });
+
+    it('detects triple-serialized strings and unserializes all layers', () => {
+      const layer1 = serializePhp({ hello: 'world', count: 3 });
+      const layer2 = serializePhp(layer1);
+      const layer3 = serializePhp(layer2);
+
+      const firstPass = unserializePhp(layer3);
+      const info = detectNestedSerialized(firstPass);
+      expect(info.isTopLevelString).toBe(true);
+      expect(info.maxDepth).toBe(3);
+
+      expect(unserializeDeep(firstPass)).toEqual({ hello: 'world', count: 3 });
+    });
+
+    it('detects nested serialized strings inside objects and arrays without false positives', () => {
+      const innerMeta = serializePhp({ role: 'admin', active: true });
+      const outer = serializePhp({
+        id: 42,
+        meta: innerMeta,
+        jsonField: '[{"key":"ALL"}]',
+        note: 'N;',
+      });
+
+      const firstPass = unserializePhp(outer);
+      const info = detectNestedSerialized(firstPass);
+      expect(info.isTopLevelString).toBe(false);
+      expect(info.count).toBe(1);
+      expect(info.paths).toEqual(['meta']);
+      expect(info.maxDepth).toBe(2);
+
+      expect(unserializePhp(outer, { recursive: true })).toEqual({
+        id: 42,
+        meta: { role: 'admin', active: true },
+        jsonField: '[{"key":"ALL"}]',
+        note: 'N;',
+      });
+    });
+
+    it('respects maxDepth limit to prevent unbounded recursion', () => {
+      let payload = serializePhp('leaf');
+      for (let i = 0; i < 5; i += 1) {
+        payload = serializePhp(payload);
+      }
+      const firstPass = unserializePhp(payload);
+      const limited = unserializeDeep(firstPass, { maxDepth: 2 });
+      expect(typeof limited).toBe('string');
     });
   });
 });

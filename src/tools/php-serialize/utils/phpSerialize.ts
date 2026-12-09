@@ -6,6 +6,21 @@ export interface UnserializeOptions {
   preservePhpObjects?: boolean;
   /** JSON indentation spaces (0 for minified) */
   indent?: number;
+  /** Recursively unserialize nested PHP serialized strings (default: false) */
+  recursive?: boolean;
+  /** Maximum recursion depth for nested unserialization (default: 10) */
+  maxDepth?: number;
+}
+
+export interface NestedSerializedInfo {
+  /** True when the root unserialized value is itself a PHP serialized string */
+  isTopLevelString: boolean;
+  /** Total number of nested PHP serialized string nodes found */
+  count: number;
+  /** Sample paths to nested serialized strings (capped at 5) */
+  paths: string[];
+  /** Maximum nesting depth detected (>= 2 when nested data exists) */
+  maxDepth: number;
 }
 
 export interface SerializeOptions {
@@ -300,6 +315,123 @@ class PhpUnserializer {
   }
 }
 
+const DEFAULT_MAX_DEPTH = 10;
+const NESTED_PHP_PREFIX_RE = /^(?:s:\d+:"|[aOC]:\d+:)/;
+
+function tryUnserializeNestedString(
+  raw: string,
+  options: UnserializeOptions = {},
+): { ok: true; value: unknown } | { ok: false } {
+  const trimmed = raw.trim();
+  if (!NESTED_PHP_PREFIX_RE.test(trimmed)) {
+    return { ok: false };
+  }
+  try {
+    const parser = new PhpUnserializer(trimmed);
+    const value = parser.parseWithOptions(options);
+    return { ok: true, value };
+  } catch {
+    return { ok: false };
+  }
+}
+
+/**
+ * Recursively unserializes any string values (at root or nested inside arrays/objects)
+ * that are valid PHP `serialize()` payloads, up to `maxDepth`.
+ */
+export function unserializeDeep(
+  value: unknown,
+  options: UnserializeOptions = {},
+  depth = 1,
+): unknown {
+  const maxDepth = options.maxDepth ?? DEFAULT_MAX_DEPTH;
+  if (depth >= maxDepth) {
+    return value;
+  }
+
+  if (typeof value === 'string') {
+    const nested = tryUnserializeNestedString(value, options);
+    if (nested.ok) {
+      return unserializeDeep(nested.value, options, depth + 1);
+    }
+    return value;
+  }
+
+  if (Array.isArray(value)) {
+    return value.map((item) => unserializeDeep(item, options, depth));
+  }
+
+  if (value !== null && typeof value === 'object') {
+    const result: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value)) {
+      result[k] = unserializeDeep(v, options, depth);
+    }
+    return result;
+  }
+
+  return value;
+}
+
+/**
+ * Scans an already-unserialized value for nested PHP `serialize()` strings.
+ */
+export function detectNestedSerialized(
+  value: unknown,
+  options: UnserializeOptions = {},
+): NestedSerializedInfo {
+  const maxDepthLimit = options.maxDepth ?? DEFAULT_MAX_DEPTH;
+  let count = 0;
+  let maxDepth = 1;
+  const paths: string[] = [];
+  const isTopLevelString =
+    typeof value === 'string' && tryUnserializeNestedString(value, options).ok;
+
+  const walk = (node: unknown, path: string, depth: number) => {
+    if (depth >= maxDepthLimit) {
+      return;
+    }
+
+    if (typeof node === 'string') {
+      const nested = tryUnserializeNestedString(node, options);
+      if (nested.ok) {
+        count += 1;
+        if (paths.length < 5) {
+          paths.push(path || '(root)');
+        }
+        const nextDepth = depth + 1;
+        if (nextDepth > maxDepth) {
+          maxDepth = nextDepth;
+        }
+        walk(nested.value, path, nextDepth);
+      }
+      return;
+    }
+
+    if (Array.isArray(node)) {
+      for (let i = 0; i < node.length; i += 1) {
+        walk(node[i], `${path}[${i}]`, depth);
+      }
+      return;
+    }
+
+    if (node !== null && typeof node === 'object') {
+      for (const [k, v] of Object.entries(node)) {
+        const nextPath = path ? `${path}.${k}` : k;
+        walk(v, nextPath, depth);
+      }
+    }
+  };
+
+  walk(value, '', 1);
+
+  return {
+    isTopLevelString,
+    count,
+    paths,
+    maxDepth,
+  };
+}
+
 /**
  * Parses a PHP `serialize()` string into a JavaScript value.
  */
@@ -308,18 +440,20 @@ export function unserializePhp(
   options: UnserializeOptions = {},
 ): unknown {
   const parser = new PhpUnserializer(input);
-  return parser.parseWithOptions(options);
+  const value = parser.parseWithOptions(options);
+  if (options.recursive) {
+    return unserializeDeep(value, options, 1);
+  }
+  return value;
 }
 
 /**
- * Parses a PHP `serialize()` string and formats the result as JSON.
+ * Formats an already-unserialized JS value as JSON (handling Infinity/-Infinity/NaN).
  */
-export function unserializeToJson(
-  input: string,
-  options: UnserializeOptions = {},
+export function formatUnserializedJson(
+  value: unknown,
+  indent = 2,
 ): string {
-  const value = unserializePhp(input, options);
-  const indent = options.indent ?? 2;
   return JSON.stringify(
     value,
     (_key, val) => {
@@ -331,6 +465,18 @@ export function unserializeToJson(
     },
     indent > 0 ? indent : undefined,
   );
+}
+
+/**
+ * Parses a PHP `serialize()` string and formats the result as JSON.
+ */
+export function unserializeToJson(
+  input: string,
+  options: UnserializeOptions = {},
+): string {
+  const value = unserializePhp(input, options);
+  const indent = options.indent ?? 2;
+  return formatUnserializedJson(value, indent);
 }
 
 function serializePhpString(str: string): string {

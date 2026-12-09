@@ -3,6 +3,7 @@ import {
   AlertCircle,
   ArrowLeftRight,
   Download,
+  Layers,
   Package,
   Trash2,
 } from 'lucide-react';
@@ -12,8 +13,12 @@ import { useLocalStorage } from '../../core/hooks/useLocalStorage';
 import type { ToolComponentProps } from '../../core/types/tool';
 import {
   detectInputFormat,
+  detectNestedSerialized,
+  formatUnserializedJson,
   serializeFromJson,
-  unserializeToJson,
+  unserializeDeep,
+  unserializePhp,
+  type NestedSerializedInfo,
 } from './utils/phpSerialize';
 import { PHP_SERIALIZE_SAMPLES } from './utils/samples';
 
@@ -45,24 +50,57 @@ export function PhpSerializeTool(_props: ToolComponentProps) {
     'php-serialize:preserve-objects',
     true,
   );
+  const [recursiveUnserialize, setRecursiveUnserialize] = useLocalStorage<boolean>(
+    'php-serialize:recursive',
+    false,
+  );
 
-  const { output, error } = useMemo(() => {
+  const { output, error, nestedInfo, unwrappedString } = useMemo<{
+    output: string;
+    error: string | null;
+    nestedInfo: NestedSerializedInfo | null;
+    unwrappedString: string | null;
+  }>(() => {
     if (!input.trim()) {
-      return { output: '', error: null };
+      return { output: '', error: null, nestedInfo: null, unwrappedString: null };
     }
     try {
-      const converted =
-        mode === 'unserialize'
-          ? unserializeToJson(input, { indent, preservePhpObjects })
-          : serializeFromJson(input, { restorePhpObjects: preservePhpObjects });
-      return { output: converted, error: null };
+      if (mode === 'serialize') {
+        const converted = serializeFromJson(input, {
+          restorePhpObjects: preservePhpObjects,
+        });
+        return {
+          output: converted,
+          error: null,
+          nestedInfo: null,
+          unwrappedString: null,
+        };
+      }
+
+      const rawValue = unserializePhp(input, { preservePhpObjects });
+      const info = recursiveUnserialize
+        ? null
+        : detectNestedSerialized(rawValue, { preservePhpObjects });
+      const finalValue = recursiveUnserialize
+        ? unserializeDeep(rawValue, { preservePhpObjects })
+        : rawValue;
+
+      return {
+        output: formatUnserializedJson(finalValue, indent),
+        error: null,
+        nestedInfo: info,
+        unwrappedString:
+          info?.isTopLevelString && typeof rawValue === 'string' ? rawValue : null,
+      };
     } catch (err) {
       return {
         output: '',
         error: err instanceof Error ? err.message : 'Unable to convert input.',
+        nestedInfo: null,
+        unwrappedString: null,
       };
     }
-  }, [input, mode, indent, preservePhpObjects]);
+  }, [input, mode, indent, preservePhpObjects, recursiveUnserialize]);
 
   const inputBytes = useMemo(() => textEncoder.encode(input).length, [input]);
   const outputBytes = useMemo(() => textEncoder.encode(output).length, [output]);
@@ -178,6 +216,21 @@ export function PhpSerializeTool(_props: ToolComponentProps) {
             />
             <span>Preserve __php_class</span>
           </label>
+
+          {mode === 'unserialize' && (
+            <label
+              title="Recursively unserialize nested PHP serialized strings inside the output"
+              className="inline-flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300 cursor-pointer select-none"
+            >
+              <input
+                type="checkbox"
+                checked={recursiveUnserialize}
+                onChange={(e) => setRecursiveUnserialize(e.target.checked)}
+                className="h-3.5 w-3.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+              />
+              <span>Unserialize nested</span>
+            </label>
+          )}
         </div>
 
         {/* Sample presets */}
@@ -251,6 +304,54 @@ export function PhpSerializeTool(_props: ToolComponentProps) {
               {output.length.toLocaleString()} chars · {outputBytes.toLocaleString()} bytes
             </span>
           </div>
+
+          {mode === 'unserialize' &&
+            !error &&
+            !recursiveUnserialize &&
+            nestedInfo &&
+            nestedInfo.count > 0 && (
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-800 dark:border-sky-900/50 dark:bg-sky-950/40 dark:text-sky-300">
+                <div className="flex items-center gap-2">
+                  <Layers className="h-3.5 w-3.5 shrink-0" />
+                  {nestedInfo.isTopLevelString ? (
+                    <span>
+                      Output is still a <strong>PHP serialized string</strong> (
+                      {nestedInfo.maxDepth} layers detected).
+                    </span>
+                  ) : (
+                    <span>
+                      Detected <strong>{nestedInfo.count}</strong> nested PHP serialized{' '}
+                      {nestedInfo.count === 1 ? 'field' : 'fields'} (
+                      <code className="rounded bg-sky-100 px-1 py-0.5 font-mono text-[11px] dark:bg-sky-900/60">
+                        {nestedInfo.paths.slice(0, 2).join(', ')}
+                        {nestedInfo.paths.length > 2 ? ', …' : ''}
+                      </code>
+                      ).
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-center gap-3">
+                  {nestedInfo.isTopLevelString && unwrappedString !== null && (
+                    <button
+                      type="button"
+                      onClick={() => setInput(unwrappedString)}
+                      className="font-medium underline hover:no-underline cursor-pointer"
+                    >
+                      Unserialize Next Layer
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setRecursiveUnserialize(true)}
+                    className="font-medium underline hover:no-underline cursor-pointer"
+                  >
+                    {nestedInfo.isTopLevelString
+                      ? 'Unserialize All Layers'
+                      : 'Unserialize Nested Fields'}
+                  </button>
+                </div>
+              </div>
+            )}
 
           {error ? (
             <div className="m-3 flex items-start gap-2 rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-300">
