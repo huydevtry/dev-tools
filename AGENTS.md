@@ -195,12 +195,12 @@ Follow these steps whenever asked to add shortlink sharing (like `/s/:id`, `/m/:
 - **Security**: Exclude sensitive credentials/secrets (tokens, passwords, API keys) by default unless the user explicitly opts in.
 - Implement `create*ShareLink` (`POST /api/share` with `tool: '<tool-id>'`, `type: 'single'`) and `fetchShared*` (`GET /api/share/:id`).
 
-### Step 4: Build a Lazy-Loaded Share Modal (`src/tools/<tool-id>/components/*ShareModal.tsx`)
-- Lazy-load the modal in the tool's `index.tsx` via `React.lazy(...)` + `<Suspense fallback={null}>` so it is emitted as a separate chunk.
-- **Mandatory Public Link Warning**: Always include the standard amber warning banner at the top of the modal body (matching `ShareModal.tsx`, `MarkdownShareModal.tsx`, and `ApiShareModal.tsx`):
-  - `AlertTriangle` icon + **"Public Link Warning"** heading
-  - Copy explaining that shared data is stored publicly and anyone with the link can view it, advising against including passwords, API keys, tokens, or sensitive information.
-- Include title input, TTL selector (`1 day`, `7 days (Recommended)`, `30 days (Max)`), payload size vs. limit indicator, and Copy / Open link actions for the generated URL.
+### Step 4: Reuse the Shared Lazy-Loaded `ShareLinkModal` (`src/components/ui/ShareLinkModal.tsx`)
+- Lazy-load `ShareLinkModal` directly in the tool's `index.tsx` via `React.lazy(() => import('../../components/ui/ShareLinkModal'))` + `<Suspense fallback={null}>` (or wrap it in a thin lazy-loaded `*ShareModal.tsx` if the tool has extra share options like `ApiShareModal`'s auth toggle).
+- `ShareLinkModal` already provides the compact 2-step flow:
+  - One-line amber **Public Link Warning** (`AlertTriangle` icon)
+  - Quick `1d` / `7d` / `30d` TTL segmented pills (persisted in `devtools:share-ttl`)
+  - Optional inline title editing (`allowCustomTitle`), payload size vs. limit badge, `Enter`-to-submit, automatic clipboard copy on creation, and Copy / Open actions.
 
 ### Step 5: Wire Into the Tool (`src/tools/<tool-id>/index.tsx`)
 1. Accept `{ routeParam: initialShareId }: ToolComponentProps`.

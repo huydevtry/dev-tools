@@ -8,14 +8,18 @@ import { CenterCompareBar } from './components/CenterCompareBar';
 import { DocumentPane, type PaneMode } from './components/DocumentPane';
 import { diffJson } from './utils/jsonDiff';
 
-const ShareModal = lazy(() =>
-  import('./components/ShareModal').then((m) => ({ default: m.ShareModal })),
-);
+const ShareLinkModal = lazy(() => import('../../components/ui/ShareLinkModal'));
 import {
   parseJsonSafe,
   type IndentOption,
 } from './utils/jsonHelpers';
-import { extractShareIdFromPath, fetchSharedLink } from './utils/shareApi';
+import {
+  createShareLink,
+  extractShareIdFromPath,
+  fetchSharedLink,
+  getUtf8ByteLength,
+  MAX_SHARE_BYTES,
+} from './utils/shareApi';
 
 const STORAGE_LEFT_TEXT = 'json-view:left-text';
 const STORAGE_RIGHT_TEXT = 'json-view:right-text';
@@ -305,19 +309,43 @@ export function JsonViewTool({ routeParam }: ToolComponentProps) {
 
       {shareTarget !== null && (
         <Suspense fallback={null}>
-          <ShareModal
+          <ShareLinkModal
             open
             onClose={() => setShareTarget(null)}
-            type={shareTarget === 'compare' ? 'compare' : 'single'}
-            left={
-              shareTarget === 'right'
-                ? { title: rightTitle, text: rightText, mode: rightMode, indent: rightIndent }
-                : { title: leftTitle, text: leftText, mode: leftMode, indent: leftIndent }
-            }
-            right={
+            heading={shareTarget === 'compare' ? 'Share JSON Comparison' : 'Share JSON'}
+            summaryLabel={
               shareTarget === 'compare'
-                ? { title: rightTitle, text: rightText, mode: rightMode, indent: rightIndent }
-                : undefined
+                ? `${leftTitle} ↔ ${rightTitle}`
+                : shareTarget === 'right'
+                  ? rightTitle
+                  : leftTitle
+            }
+            payloadBytes={
+              shareTarget === 'compare'
+                ? getUtf8ByteLength(leftText) + getUtf8ByteLength(rightText)
+                : getUtf8ByteLength(shareTarget === 'right' ? rightText : leftText)
+            }
+            maxBytes={MAX_SHARE_BYTES}
+            limitExceededMessage="JSON payload exceeds the 1 MB shortlink limit. Please minify or trim it first."
+            onCreate={({ ttlSeconds }) =>
+              createShareLink({
+                type: shareTarget === 'compare' ? 'compare' : 'single',
+                left:
+                  shareTarget === 'right'
+                    ? { title: rightTitle, text: rightText, mode: rightMode, indent: rightIndent }
+                    : { title: leftTitle, text: leftText, mode: leftMode, indent: leftIndent },
+                ...(shareTarget === 'compare'
+                  ? {
+                      right: {
+                        title: rightTitle,
+                        text: rightText,
+                        mode: rightMode,
+                        indent: rightIndent,
+                      },
+                    }
+                  : {}),
+                ttlSeconds,
+              })
             }
           />
         </Suspense>

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
   ChevronDown,
@@ -24,7 +24,7 @@ import {
   type MarkdownEditorHandle,
 } from './components/MarkdownEditorPane';
 import { MarkdownPreviewPane } from './components/MarkdownPreviewPane';
-import { MarkdownShareModal } from './components/MarkdownShareModal';
+const ShareLinkModal = lazy(() => import('../../components/ui/ShareLinkModal'));
 import {
   MarkdownToolbar,
   type MarkdownFormatAction,
@@ -36,6 +36,8 @@ import {
   wrapStandaloneHtml,
 } from './utils/markdownParser';
 import {
+  createMarkdownShareLink,
+  deriveMarkdownTitle,
   extractMarkdownShareIdFromPath,
   fetchSharedMarkdown,
   formatBytes,
@@ -395,11 +397,32 @@ export function MarkdownPreviewTool({ routeParam: initialShareId }: ToolComponen
         </div>
       </div>
 
-      <MarkdownShareModal
-        open={shareModalOpen}
-        onClose={() => setShareModalOpen(false)}
-        markdown={markdown}
-      />
+      {shareModalOpen && (
+        <Suspense fallback={null}>
+          <ShareLinkModal
+            open
+            onClose={() => setShareModalOpen(false)}
+            heading="Share Markdown"
+            defaultTitle={deriveMarkdownTitle(markdown)}
+            allowCustomTitle
+            titlePlaceholder="Shared Markdown"
+            payloadBytes={stats.bytes}
+            maxBytes={MAX_SHARE_BYTES}
+            disabled={!markdown.trim()}
+            limitExceededMessage={`Document exceeds the ${formatBytes(MAX_SHARE_BYTES)} share limit. Please shorten the Markdown content first.`}
+            onCreate={({ title, ttlSeconds }) =>
+              createMarkdownShareLink(
+                {
+                  title: title.trim() || 'Shared Markdown',
+                  text: markdown,
+                  mode: 'preview',
+                },
+                ttlSeconds,
+              )
+            }
+          />
+        </Suspense>
+      )}
     </div>
   );
 }
