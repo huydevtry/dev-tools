@@ -383,8 +383,13 @@ function normalizeQuotesAndExpressions(sql: string): string {
     let segment = sql.slice(start, i);
     // PostgreSQL type casts like ::date, ::timestamp, ::jsonb, ::varchar(50), ::int[]
     segment = segment.replace(/::[a-zA-Z_][a-zA-Z0-9_\s]*(?:\(\d+(?:\s*,\s*\d+)?\))?(?:\[\])?/g, '');
-    // MySQL / PG NOW() -> CURRENT_TIMESTAMP
-    segment = segment.replace(/\bNOW\s*\(\s*\)/gi, 'CURRENT_TIMESTAMP');
+    // MySQL / MariaDB / PG timestamp functions with () or precision -> SQLite bare keywords
+    segment = segment.replace(
+      /\b(?:NOW|CURRENT_TIMESTAMP|LOCALTIMESTAMP|LOCALTIME|UTC_TIMESTAMP|SYSDATE)\s*\(\s*\d*\s*\)/gi,
+      'CURRENT_TIMESTAMP',
+    );
+    segment = segment.replace(/\bCURRENT_DATE\s*\(\s*\)/gi, 'CURRENT_DATE');
+    segment = segment.replace(/\bCURRENT_TIME\s*\(\s*\d*\s*\)/gi, 'CURRENT_TIME');
     // MySQL INSERT IGNORE -> INSERT OR IGNORE
     segment = segment.replace(/\bINSERT\s+IGNORE\s+INTO\b/gi, 'INSERT OR IGNORE INTO');
     out += segment;

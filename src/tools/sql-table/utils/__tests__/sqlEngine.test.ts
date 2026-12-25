@@ -130,4 +130,26 @@ describe('SqlSession (sql.js WASM)', () => {
     expect(table.rows[0].values).toEqual([1, 'user_id', 'integer']);
     expect(table.rows[2].values).toEqual([3, 'created_at', null]);
   });
+
+  it('normalizes MySQL/MariaDB DEFAULT current_timestamp() without syntax error', async () => {
+    session = new SqlSession();
+    const res = await session.executeScript(`
+      CREATE TABLE \`family_group_contracts\`(
+        \`id\` int(11) unsigned NOT NULL AUTO_INCREMENT COMMENT 'Khoá chính',
+        \`group_id\` int(11) unsigned NOT NULL COMMENT 'Mã nhóm',
+        \`contract_no\` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'Hợp đồng chia sẻ vào nhóm',
+        \`customer_id\` int(11) unsigned NOT NULL COMMENT 'Mã khách hàng chia sẻ hợp đồng',
+        \`created_at\` datetime NOT NULL DEFAULT current_timestamp() COMMENT 'Ngày tạo',
+        \`updated_at\` datetime NOT NULL DEFAULT current_timestamp() COMMENT 'Ngày cập nhật',
+        PRIMARY KEY (\`id\`)
+      );
+    `);
+
+    expect(res.error).toBeNull();
+    expect(res.tables).toHaveLength(1);
+    expect(res.tables[0].name).toBe('family_group_contracts');
+    expect(res.tables[0].columns).toHaveLength(6);
+    expect(res.tables[0].columns[0].comment).toBe('Khoá chính');
+    expect(res.tables[0].columns[4].defaultValue).toBe('CURRENT_TIMESTAMP');
+  });
 });

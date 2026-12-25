@@ -205,7 +205,7 @@ export function DashboardPage() {
         <footer className="border-t border-slate-200 pt-6 pb-2 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p>
-              <strong>DevTools</strong> — Privacy-first developer utilities running locally in your browser.
+              <strong>DevKit</strong> — Privacy-first developer utilities running locally in your browser.
             </p>
             <nav aria-label="Footer tool links" className="flex flex-wrap items-center gap-3">
               {TOOLS.map((tool) => (

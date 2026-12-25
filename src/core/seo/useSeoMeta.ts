@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import type { AppRoute } from '../router';
-import { HOME_SEO, SITE_URL, getSeoMetaForTool } from './metadata';
+import { HOME_SEO, SITE_NAME, SITE_URL, getSeoMetaForTool } from './metadata';
 
 function upsertMeta(attrName: 'name' | 'property', attrValue: string, content: string) {
   let el = document.head.querySelector<HTMLMetaElement>(`meta[${attrName}="${attrValue}"]`);
@@ -39,19 +39,19 @@ export function useSeoMeta(route: AppRoute, toolExists: boolean) {
       const isMarkdownShare = route.toolId === 'markdown-preview';
       const isApiShare = route.toolId === 'api-tester';
       document.title = isMarkdownShare
-        ? 'Shared Markdown — DevTools'
+        ? `Shared Markdown — ${SITE_NAME}`
         : isApiShare
-          ? 'Shared API Request — DevTools'
-          : 'Shared JSON — DevTools';
+          ? `Shared API Request — ${SITE_NAME}`
+          : `Shared JSON — ${SITE_NAME}`;
       upsertMeta('name', 'robots', 'noindex, nofollow');
       upsertMeta(
         'name',
         'description',
         isMarkdownShare
-          ? 'View a shared Markdown document on DevTools.'
+          ? `View a shared Markdown document on ${SITE_NAME}.`
           : isApiShare
-            ? 'View and run a shared HTTP request on DevTools.'
-            : 'View and compare a shared JSON document on DevTools.',
+            ? `View and run a shared HTTP request on ${SITE_NAME}.`
+            : `View and compare a shared JSON document on ${SITE_NAME}.`,
       );
       upsertCanonical(
         isMarkdownShare
@@ -82,7 +82,7 @@ export function useSeoMeta(route: AppRoute, toolExists: boolean) {
     }
 
     if (route.view === 'not-found' || (route.view === 'tool' && !toolExists)) {
-      document.title = 'Not Found — DevTools';
+      document.title = `Not Found — ${SITE_NAME}`;
       upsertMeta('name', 'robots', 'noindex, nofollow');
       return;
     }

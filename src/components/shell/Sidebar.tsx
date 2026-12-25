@@ -217,7 +217,7 @@ export function Sidebar() {
           <aside className="relative z-10 flex h-full w-64 flex-col border-r border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
             <div className="flex h-12 items-center justify-between border-b border-slate-200 px-3 dark:border-slate-800">
               <span className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                DevTools
+                DevKit
               </span>
               <button
                 type="button"

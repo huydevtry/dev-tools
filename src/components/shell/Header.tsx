@@ -1,5 +1,8 @@
 import {
   ChevronRight,
+  Download,
+  Info,
+  Keyboard,
   Menu,
   Moon,
   Search,
@@ -8,13 +11,20 @@ import {
 } from 'lucide-react';
 import { useTheme } from '../../core/context/ThemeContext';
 import { useWorkspace } from '../../core/context/WorkspaceContext';
+import { usePwaInstall } from '../../core/hooks/usePwaInstall';
 import { useRouter } from '../../core/router';
 import { getToolById } from '../../tools/registry';
 
-export function Header() {
+interface HeaderProps {
+  onOpenToolInfo: () => void;
+  onOpenShortcuts: () => void;
+}
+
+export function Header({ onOpenToolInfo, onOpenShortcuts }: HeaderProps) {
   const { theme, toggleTheme } = useTheme();
   const { setMobileMenuOpen, setCommandPaletteOpen } = useWorkspace();
   const { route, navigateHome } = useRouter();
+  const { canInstall, promptInstall } = usePwaInstall();
 
   const activeTool = route.view === 'tool' ? getToolById(route.toolId) : undefined;
 
@@ -44,7 +54,7 @@ export function Header() {
             <Terminal className="h-4 w-4" />
           </div>
           <span className="text-sm font-bold tracking-tight text-slate-900 dark:text-slate-100">
-            DevTools
+            DevKit
           </span>
         </a>
 
@@ -62,7 +72,7 @@ export function Header() {
         )}
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-1.5 sm:gap-2">
         <button
           type="button"
           onClick={() => setCommandPaletteOpen(true)}
@@ -76,11 +86,48 @@ export function Header() {
           </kbd>
         </button>
 
+        {activeTool && (
+          <button
+            type="button"
+            onClick={onOpenToolInfo}
+            className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-200/70 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 cursor-pointer"
+            aria-label={`About ${activeTool.name} and FAQ`}
+            title="About & FAQ"
+          >
+            <Info className="h-3.5 w-3.5" />
+            <span className="hidden md:inline">About</span>
+          </button>
+        )}
+
+        <button
+          type="button"
+          onClick={onOpenShortcuts}
+          className="hidden items-center justify-center rounded-md border border-slate-200 bg-slate-50 p-1.5 text-slate-600 hover:bg-slate-200/70 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 sm:inline-flex cursor-pointer"
+          aria-label="Keyboard shortcuts"
+          title="Keyboard shortcuts (⌘/)"
+        >
+          <Keyboard className="h-3.5 w-3.5" />
+        </button>
+
+        {canInstall && (
+          <button
+            type="button"
+            onClick={() => void promptInstall()}
+            className="inline-flex items-center gap-1.5 rounded-md bg-emerald-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-emerald-500 cursor-pointer"
+            aria-label="Install DevKit app"
+            title="Install DevKit for offline use"
+          >
+            <Download className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Install</span>
+          </button>
+        )}
+
         <button
           type="button"
           onClick={toggleTheme}
           className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-200/70 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 cursor-pointer"
           aria-label="Toggle theme"
+          title="Toggle theme (⌘⇧D)"
         >
           {theme === 'dark' ? (
             <>

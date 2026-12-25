@@ -1,4 +1,9 @@
 import { handleProxyRequest } from './proxy';
+import {
+  buildSharePreviewMeta,
+  injectShareMetaIntoHtml,
+  matchSharePageRoute,
+} from './sharePreview';
 
 export type ShareToolId = 'json-view' | 'markdown-preview' | 'api-tester';
 
@@ -225,6 +230,47 @@ async function handleGetShare(id: string, env: Env): Promise<Response> {
   });
 }
 
+async function handleSharePagePreview(
+  request: Request,
+  env: Env,
+  prefix: 's' | 'm' | 'r',
+  id: string,
+): Promise<Response> {
+  const url = new URL(request.url);
+  const indexUrl = new URL('/', url.origin);
+  const [assetRes, rawRecord] = await Promise.all([
+    env.ASSETS.fetch(new Request(indexUrl.toString(), { method: 'GET' })),
+    env.SHARED_JSON.get(id),
+  ]);
+
+  if (!assetRes.ok) {
+    return assetRes;
+  }
+
+  let record: SharedRecord | null = null;
+  if (rawRecord) {
+    try {
+      record = JSON.parse(rawRecord) as SharedRecord;
+    } catch {
+      record = null;
+    }
+  }
+
+  const html = await assetRes.text();
+  const meta = buildSharePreviewMeta(record, prefix, url.origin, url.pathname);
+  const rewritten = injectShareMetaIntoHtml(html, meta);
+
+  const headers = new Headers(assetRes.headers);
+  headers.set('Content-Type', 'text/html; charset=utf-8');
+  headers.set('Cache-Control', 'public, max-age=60');
+  headers.delete('Content-Length');
+
+  return new Response(request.method === 'HEAD' ? null : rewritten, {
+    status: 200,
+    headers,
+  });
+}
+
 export async function handleRequest(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
 
@@ -243,6 +289,13 @@ export async function handleRequest(request: Request, env: Env): Promise<Respons
 
   if (url.pathname.startsWith('/api/')) {
     return jsonResponse({ error: 'Not found' }, 404);
+  }
+
+  if (request.method === 'GET' || request.method === 'HEAD') {
+    const sharePage = matchSharePageRoute(url.pathname);
+    if (sharePage) {
+      return handleSharePagePreview(request, env, sharePage.prefix, sharePage.id);
+    }
   }
 
   return env.ASSETS.fetch(request);

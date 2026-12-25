@@ -3,31 +3,35 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>DevTools — Free Online Developer Toolkit (JSON, JWT, Base64, Hash, API Tester)</title>
+    <title>DevKit — Free Online Developer Toolkit (JSON, SQL, JWT, Base64, API Tester)</title>
     <meta
       name="description"
-      content="Fast, privacy-first online developer utilities running locally in your browser: JSON Viewer &amp; Diff Compare, JWT Encoder/Decoder, Base64 &amp; Image Codec, UUID &amp; File Hash Checksum, and HTTP API Tester."
+      content="Fast, privacy-first online developer utilities running locally in your browser: JSON Viewer &amp; Diff, SQL Table Playground, JWT Debugger, Base64 Codec, API Tester, Markdown, PHP Serialize &amp; Timestamp Converter."
     />
     <meta
       name="keywords"
-      content="developer tools online, json viewer, json diff, jwt decoder, jwt encoder, base64 image converter, file checksum md5 sha256, api tester, uuid generator"
+      content="developer tools online, devkit, json viewer, json diff, sql table viewer, jwt decoder, base64 image converter, file checksum md5 sha256, api tester, php unserialize, unix timestamp converter, markdown preview"
     />
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
     <link rel="canonical" href="https://prodevkit.app/" />
+    <!--GSC_VERIFICATION-->
     <meta name="theme-color" content="#0f172a" />
-    <meta name="application-name" content="DevTools" />
+    <meta name="application-name" content="DevKit" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="DevKit" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 
     <!-- Open Graph (Facebook, LinkedIn, Discord, Telegram) -->
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://prodevkit.app/" />
-    <meta property="og:site_name" content="DevTools" />
+    <meta property="og:site_name" content="DevKit" />
     <meta
       property="og:title"
-      content="DevTools — Free Online Developer Toolkit (JSON, JWT, Base64, Hash, API Tester)"
+      content="DevKit — Free Online Developer Toolkit (JSON, SQL, JWT, Base64, API Tester)"
     />
     <meta
       property="og:description"
-      content="Format &amp; diff JSON, debug JWTs, convert files &amp; images to Base64, verify MD5/SHA-256 file checksums, and test REST APIs online."
+      content="Format &amp; diff JSON, run SQL tables in-browser, debug JWTs, convert Base64/images, verify MD5/SHA-256 checksums, and test REST APIs online."
     />
     <meta property="og:image" content="https://prodevkit.app/og-image.png" />
     <meta property="og:image:type" content="image/png" />
@@ -35,22 +39,23 @@
     <meta property="og:image:height" content="630" />
     <meta
       property="og:image:alt"
-      content="DevTools developer suite with JSON View, JWT Debugger, API Tester, Base64 File Codec, and UUID &amp; Hash Generator"
+      content="DevKit developer suite with JSON View, SQL Table Playground, JWT Debugger, API Tester, Base64 File Codec, and UUID &amp; Hash Generator"
     />
 
     <!-- Twitter / X Card -->
     <meta name="twitter:card" content="summary_large_image" />
     <meta
       name="twitter:title"
-      content="DevTools — Free Online Developer Toolkit (JSON, JWT, Base64, Hash, API Tester)"
+      content="DevKit — Free Online Developer Toolkit (JSON, SQL, JWT, Base64, API Tester)"
     />
     <meta
       name="twitter:description"
-      content="Format &amp; diff JSON, debug JWTs, convert files &amp; images to Base64, verify MD5/SHA-256 file checksums, and test REST APIs online."
+      content="Format &amp; diff JSON, run SQL tables in-browser, debug JWTs, convert Base64/images, verify MD5/SHA-256 checksums, and test REST APIs online."
     />
     <meta name="twitter:image" content="https://prodevkit.app/og-image.png" />
 
     <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link
       rel="icon"
       type="image/svg+xml"
@@ -64,7 +69,7 @@
         "@graph": [
           {
             "@type": "WebSite",
-            "name": "DevTools",
+            "name": "DevKit",
             "url": "https://prodevkit.app/",
             "potentialAction": {
               "@type": "SearchAction",
@@ -74,9 +79,9 @@
           },
           {
             "@type": "WebApplication",
-            "name": "DevTools",
+            "name": "DevKit",
             "url": "https://prodevkit.app/",
-            "description": "All-in-one privacy-first developer toolkit with JSON View & Compare, Base64 File/Image Codec, UUID & File Hash Checksum, API Tester, and JWT Encoder/Decoder.",
+            "description": "All-in-one privacy-first developer toolkit with JSON View & Compare, SQL Table Viewer, JWT Debugger, API Tester, Base64 Codec, UUID & File Hash Checksum, Markdown Preview, PHP Serialize, Character Counter, and Unix Timestamp Converter.",
             "applicationCategory": "DeveloperApplication",
             "operatingSystem": "Any",
             "browserRequirements": "Requires JavaScript",
@@ -118,25 +123,61 @@
                 "position": 5,
                 "name": "JWT Encoder & Decoder",
                 "url": "https://prodevkit.app/tools/jwt-debugger"
+              },
+              {
+                "@type": "ListItem",
+                "position": 6,
+                "name": "Character Counter",
+                "url": "https://prodevkit.app/tools/character-counter"
+              },
+              {
+                "@type": "ListItem",
+                "position": 7,
+                "name": "Markdown Editor & Preview",
+                "url": "https://prodevkit.app/tools/markdown-preview"
+              },
+              {
+                "@type": "ListItem",
+                "position": 8,
+                "name": "PHP Serialize / Unserialize",
+                "url": "https://prodevkit.app/tools/php-serialize"
+              },
+              {
+                "@type": "ListItem",
+                "position": 9,
+                "name": "SQL Table Viewer & Playground",
+                "url": "https://prodevkit.app/tools/sql-table"
+              },
+              {
+                "@type": "ListItem",
+                "position": 10,
+                "name": "Epoch & Unix Timestamp Converter",
+                "url": "https://prodevkit.app/tools/timestamp-converter"
               }
             ]
           }
         ]
       }
     </script>
+    <!--CF_WEB_ANALYTICS-->
   </head>
   <body class="bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased selection:bg-sky-200 selection:text-slate-950 dark:selection:bg-sky-500/40 dark:selection:text-white">
     <div id="root"></div>
     <noscript>
       <main style="max-width:720px;margin:48px auto;padding:0 16px;font-family:system-ui,sans-serif">
-        <h1>DevTools — All-in-One Developer Toolkit</h1>
+        <h1>DevKit — All-in-One Developer Toolkit</h1>
         <p>Fast, privacy-first developer tools running in your browser. Enable JavaScript to launch the interactive workspace:</p>
         <ul>
           <li><a href="/tools/json-view">JSON View &amp; Compare</a> — Dual-pane JSON formatter, tree viewer, JSONPath &amp; diff</li>
           <li><a href="/tools/base64-url">Base64 &amp; URL Codec</a> — UTF-8 text, URL, and File / Image Base64 encoder &amp; decoder</li>
           <li><a href="/tools/uuid-hash">UUID &amp; Hash Generator</a> — Bulk UUID v4 and MD5 / SHA-1 / SHA-256 / SHA-384 / SHA-512 checksums</li>
-          <li><a href="/tools/api-tester">API Tester</a> — HTTP / REST request debugger with cURL import</li>
+          <li><a href="/tools/api-tester">API Tester</a> — HTTP / REST request debugger with cURL import &amp; CORS proxy</li>
           <li><a href="/tools/jwt-debugger">JWT Encoder &amp; Decoder</a> — HS256 / RS256 / PS256 / ES256 token signer &amp; verifier</li>
+          <li><a href="/tools/character-counter">Character Counter</a> — Real-time character, word, line, and UTF-8 byte counter</li>
+          <li><a href="/tools/markdown-preview">Markdown Editor &amp; Preview</a> — GFM live preview with HTML &amp; PDF export</li>
+          <li><a href="/tools/php-serialize">PHP Serialize / Unserialize</a> — Bidirectional PHP serialize() and JSON converter</li>
+          <li><a href="/tools/sql-table">SQL Table Viewer &amp; Playground</a> — Run MySQL, PostgreSQL &amp; SQLite DDL/queries in-browser</li>
+          <li><a href="/tools/timestamp-converter">Epoch &amp; Unix Timestamp Converter</a> — Convert Unix timestamps and ISO/RFC dates across timezones</li>
         </ul>
       </main>
     </noscript>
