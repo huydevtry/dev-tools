@@ -4,7 +4,6 @@ import {
   CheckCircle2,
   File as FileIcon,
   FileText,
-  Fingerprint,
   Loader2,
   RefreshCw,
   ShieldAlert,
@@ -13,7 +12,6 @@ import {
 } from 'lucide-react';
 import { CopyButton } from '../../components/ui/CopyButton';
 import { ResizableSplitPane } from '../../components/ui/ResizableSplitPane';
-import { ToolHeader } from '../../components/ui/ToolHeader';
 import type { ToolComponentProps } from '../../core/types/tool';
 import {
   HASH_ALGORITHMS,
@@ -136,11 +134,7 @@ export function UuidHashTool(_props: ToolComponentProps) {
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
-      <ToolHeader
-        icon={Fingerprint}
-        title="UUID & Hash Generator"
-        description="Generate v4 UUIDs and compute MD5 / SHA-1 / SHA-256 / SHA-384 / SHA-512 checksums for text and files (max 100 MB)."
-      />
+      <h1 className="sr-only">UUID &amp; Hash Generator</h1>
 
       <ResizableSplitPane
         storageKey="uuid-hash:split"

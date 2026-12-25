@@ -4,7 +4,6 @@ import {
   ChevronDown,
   Copy,
   Download,
-  FileCode2,
   FileText,
   Link2,
   Loader2,
@@ -15,7 +14,6 @@ import {
 } from 'lucide-react';
 import { CopyButton } from '../../components/ui/CopyButton';
 import { ResizableSplitPane } from '../../components/ui/ResizableSplitPane';
-import { ToolHeader } from '../../components/ui/ToolHeader';
 import { useTheme } from '../../core/context/ThemeContext';
 import { useClipboard } from '../../core/hooks/useClipboard';
 import { useLocalStorage } from '../../core/hooks/useLocalStorage';
@@ -163,11 +161,13 @@ export function MarkdownPreviewTool({ routeParam: initialShareId }: ToolComponen
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
+      <h1 className="sr-only">Markdown Editor &amp; Preview</h1>
       <div className="print:hidden">
-        <ToolHeader
-          icon={FileCode2}
-          title="Markdown Editor & Preview"
-          description="Live GFM editor, sanitized preview & export."
+        <MarkdownToolbar
+          viewMode={viewMode}
+          onViewModeChange={setViewMode}
+          onFormat={handleFormat}
+          onApplyTemplate={(content) => setMarkdown(content)}
           actions={
             <>
               <button
@@ -275,13 +275,6 @@ export function MarkdownPreviewTool({ routeParam: initialShareId }: ToolComponen
               </div>
             </>
           }
-        />
-
-        <MarkdownToolbar
-          viewMode={viewMode}
-          onViewModeChange={setViewMode}
-          onFormat={handleFormat}
-          onApplyTemplate={(content) => setMarkdown(content)}
         />
       </div>
 

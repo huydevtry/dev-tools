@@ -25,7 +25,7 @@ src/
 │   ├── seo/                   # Centralized SEO metadata, JSON-LD & client head sync
 │   └── router.tsx             # History API router (/, /tools/:toolId, /s/:shareId)
 ├── components/
-│   ├── ui/                    # Shared UI primitives (ToolHeader, CopyButton)
+│   ├── ui/                    # Shared UI primitives (CopyButton, ResizableSplitPane, OpenInJsonViewerButton)
 │   └── shell/                 # AppShell, Header, Sidebar, CommandPalette, DashboardPage
 └── tools/
     ├── registry.ts            # Central tool registry & categories
@@ -34,7 +34,11 @@ src/
     ├── base64-url/            # Base64 / Base64URL / URL & File/Image codec
     ├── uuid-hash/             # UUID v4 & Text/File MD5 + Web Crypto hash generator
     ├── api-tester/            # Serverless proxy REST API tester & cURL importer
-    └── jwt-debugger/          # Client-side JWT encoder, decoder & signature verifier
+    ├── jwt-debugger/          # Client-side JWT encoder, decoder & signature verifier
+    ├── character-counter/     # Real-time character, word, line & UTF-8 byte counter
+    ├── markdown-preview/      # GFM Markdown editor, live preview & /m/:id share
+    ├── php-serialize/         # Bidirectional PHP serialize() <-> JSON converter
+    └── sql-table/             # Client-side SQLite WASM table & schema viewer (MySQL/PG compatible)
 ```
 
 ---
@@ -62,9 +66,10 @@ src/
 7. **Heavy Dependencies**: If a tool requires a large library (e.g., CodeMirror, YAML/SQL parsers, WASM), isolate it inside that tool's lazy-loaded module and consider adding a `manualChunks` entry in `vite.config.ts` if needed.
 
 ### UI, UX & Styling
-8. **Reuse Shared Primitives & Hooks**:
-   - Use `<ToolHeader icon={...} title="..." description="..." actions={...} />` from `src/components/ui/ToolHeader.tsx`.
+8. **Minimalist Workspace-First Layout & Shared Primitives**:
+   - **No Page-Level Tool Header Banner**: Do NOT render large title/description header banners inside tools. Maximize viewport space for editors, tables, and output panes; place essential controls into a single compact toolbar row (or inside an existing editor/request bar).
    - Use `<CopyButton value={...} />` from `src/components/ui/CopyButton.tsx` instead of reimplementing copy buttons.
+   - Use `<ResizableSplitPane />` and `<OpenInJsonViewerButton />` from `src/components/ui/` where applicable.
    - Use `useTheme()`, `useLocalStorage()`, `useClipboard()`, and `useKeyboardShortcut()` from `src/core/`.
 9. **Full-Height Layout & Dark/Light Support**:
    - Root container of each tool should use `flex h-full flex-col overflow-hidden` so it fits cleanly inside `AppShell`.
@@ -79,7 +84,7 @@ src/
     - Keep `public/robots.txt` disallowing `/api/` and all shortlink prefixes (`/s/`, `/m/`, `/r/`, etc.), and keep `index.html`, `public/manifest.webmanifest`, and `public/og-image.svg` aligned when major tools are added.
 13. **Crawlable Links & Heading Hierarchy**:
     - Use semantic `<a href="/tools/<tool-id>">` links for route navigation (avoid `<div role="button">` for page navigation), while preserving modifier-key new-tab behavior.
-    - Keep one `<h1>` per page (`<ToolHeader />` renders `<h1>` for tool views; `DashboardPage` renders `<h1>` for `/`).
+    - Keep one `<h1>` per page (`<h1 className="sr-only">Tool Name</h1>` in minimalist tool views; `DashboardPage` renders a visible `<h1>` for `/`).
 
 ### Quality & Verification
 14. **Pure Logic + Unit Tests**: Extract non-trivial parsing, encoding, formatting, or diffing logic into pure functions under `src/tools/<tool-id>/utils/` and write Vitest unit tests in `__tests__/`.
@@ -103,9 +108,7 @@ Copy the structure from `src/tools/_template/index.tsx`:
 
 ```tsx
 import { useState } from 'react';
-import { Wrench } from 'lucide-react';
 import { CopyButton } from '../../components/ui/CopyButton';
-import { ToolHeader } from '../../components/ui/ToolHeader';
 import type { ToolComponentProps } from '../../core/types/tool';
 
 export function MyNewTool(_props: ToolComponentProps) {
@@ -113,12 +116,11 @@ export function MyNewTool(_props: ToolComponentProps) {
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
-      <ToolHeader
-        icon={Wrench}
-        title="My New Tool"
-        description="Concise description of what this tool does."
-        actions={<CopyButton value={input} />}
-      />
+      <h1 className="sr-only">My New Tool</h1>
+
+      <div className="flex items-center justify-end gap-2 border-b border-slate-200 bg-white px-3 py-1.5 dark:border-slate-800 dark:bg-slate-900">
+        <CopyButton value={input} />
+      </div>
 
       <div className="flex-1 overflow-y-auto p-4">
         {/* Tool UI */}
@@ -202,7 +204,7 @@ Follow these steps whenever asked to add shortlink sharing (like `/s/:id`, `/m/:
 
 ### Step 5: Wire Into the Tool (`src/tools/<tool-id>/index.tsx`)
 1. Accept `{ routeParam: initialShareId }: ToolComponentProps`.
-2. Add a **Share** button (`Share2` icon) in `ToolHeader` `actions` (disabled when input/target is empty).
+2. Add a **Share** button (`Share2` icon) in the tool's compact toolbar (disabled when input/target is empty).
 3. Fetch and hydrate state in a `useEffect` when `initialShareId` is set, and show a dismissible status banner (`/<prefix>/:id`) that resets to `/tools/<tool-id>` via `navigateToTool('<tool-id>', { replace: true })` when dismissed.
 
 ### Step 6: Verify

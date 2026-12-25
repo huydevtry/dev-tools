@@ -4,13 +4,11 @@ import {
   ArrowLeftRight,
   Download,
   Layers,
-  Package,
   Trash2,
 } from 'lucide-react';
 import { CopyButton } from '../../components/ui/CopyButton';
 import { OpenInJsonViewerButton } from '../../components/ui/OpenInJsonViewerButton';
 import { ResizableSplitPane } from '../../components/ui/ResizableSplitPane';
-import { ToolHeader } from '../../components/ui/ToolHeader';
 import { useLocalStorage } from '../../core/hooks/useLocalStorage';
 import type { ToolComponentProps } from '../../core/types/tool';
 import {
@@ -123,40 +121,7 @@ export function PhpSerializeTool(_props: ToolComponentProps) {
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
-      <ToolHeader
-        icon={Package}
-        title="PHP Serialize / Unserialize"
-        description="Convert between PHP serialize() strings and JSON 100% locally with UTF-8 byte accuracy."
-        actions={
-          <div className="flex items-center gap-2">
-            <CopyButton value={output} label="Copy Output" />
-            <button
-              type="button"
-              disabled={!output}
-              onClick={() =>
-                downloadTextFile(
-                  output,
-                  mode === 'unserialize' ? 'unserialized.json' : 'serialized.txt',
-                  mode === 'unserialize' ? 'application/json' : 'text/plain',
-                )
-              }
-              className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-45 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 cursor-pointer"
-            >
-              <Download className="h-3.5 w-3.5" />
-              <span>Download</span>
-            </button>
-            <button
-              type="button"
-              disabled={!input}
-              onClick={() => setInput('')}
-              className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-45 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 cursor-pointer"
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-              <span>Clear</span>
-            </button>
-          </div>
-        }
-      />
+      <h1 className="sr-only">PHP Serialize / Unserialize</h1>
 
       {/* Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 px-4 py-2 dark:border-slate-800 dark:bg-slate-900/60">
@@ -235,7 +200,7 @@ export function PhpSerializeTool(_props: ToolComponentProps) {
           )}
         </div>
 
-        {/* Sample presets */}
+        {/* Sample presets & Output actions */}
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="text-xs text-slate-500 dark:text-slate-400">Samples:</span>
           {PHP_SERIALIZE_SAMPLES.map((sample) => (
@@ -248,6 +213,32 @@ export function PhpSerializeTool(_props: ToolComponentProps) {
               {sample.label}
             </button>
           ))}
+          <span className="mx-1 h-4 w-px bg-slate-200 dark:bg-slate-700" />
+          <CopyButton value={output} label="Copy Output" />
+          <button
+            type="button"
+            disabled={!output}
+            onClick={() =>
+              downloadTextFile(
+                output,
+                mode === 'unserialize' ? 'unserialized.json' : 'serialized.txt',
+                mode === 'unserialize' ? 'application/json' : 'text/plain',
+              )
+            }
+            className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-45 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 cursor-pointer"
+          >
+            <Download className="h-3.5 w-3.5" />
+            <span>Download</span>
+          </button>
+          <button
+            type="button"
+            disabled={!input}
+            onClick={() => setInput('')}
+            className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-45 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 cursor-pointer"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+            <span>Clear</span>
+          </button>
         </div>
       </div>
 

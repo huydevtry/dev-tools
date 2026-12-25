@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
-import { FileText, Trash2, Type } from 'lucide-react';
+import { FileText, Trash2 } from 'lucide-react';
 import { CopyButton } from '../../components/ui/CopyButton';
-import { ToolHeader } from '../../components/ui/ToolHeader';
 import { useLocalStorage } from '../../core/hooks/useLocalStorage';
 import type { ToolComponentProps } from '../../core/types/tool';
 import { analyzeText, formatBytes } from './utils/textStats';
@@ -59,33 +58,7 @@ export function CharacterCounterTool(_props: ToolComponentProps) {
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
-      <ToolHeader
-        icon={Type}
-        title="Character Counter"
-        description="Count characters, words, lines, paragraphs, and UTF-8 bytes in real time."
-        actions={
-          <>
-            <button
-              type="button"
-              onClick={() => setText(SAMPLE_TEXT)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-            >
-              <FileText className="h-3.5 w-3.5" />
-              Sample
-            </button>
-            <button
-              type="button"
-              onClick={() => setText('')}
-              disabled={!text}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-              Clear
-            </button>
-            <CopyButton value={text} />
-          </>
-        }
-      />
+      <h1 className="sr-only">Character Counter</h1>
 
       <div className="flex flex-1 flex-col gap-4 overflow-y-auto bg-slate-50 p-4 dark:bg-slate-950">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
@@ -113,13 +86,35 @@ export function CharacterCounterTool(_props: ToolComponentProps) {
         </div>
 
         <div className="flex flex-1 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900">
-          <div className="flex items-center justify-between border-b border-slate-200 px-3.5 py-2 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
-            <label htmlFor="character-counter-input" className="font-medium">
-              Input Text
-            </label>
-            <span className="font-mono">
-              {stats.characters.toLocaleString()} {stats.characters === 1 ? 'character' : 'characters'}
-            </span>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-3.5 py-2 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
+            <div className="flex items-center gap-2">
+              <label htmlFor="character-counter-input" className="font-medium">
+                Input Text
+              </label>
+              <span className="font-mono text-[11px] text-slate-400">
+                ({stats.characters.toLocaleString()} {stats.characters === 1 ? 'character' : 'characters'})
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setText(SAMPLE_TEXT)}
+                className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              >
+                <FileText className="h-3 w-3" />
+                Sample
+              </button>
+              <button
+                type="button"
+                onClick={() => setText('')}
+                disabled={!text}
+                className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              >
+                <Trash2 className="h-3 w-3" />
+                Clear
+              </button>
+              <CopyButton value={text} />
+            </div>
           </div>
           <textarea
             id="character-counter-input"

@@ -18,7 +18,6 @@ import {
 import { CopyButton } from '../../components/ui/CopyButton';
 import { OpenInJsonViewerButton } from '../../components/ui/OpenInJsonViewerButton';
 import { ResizableSplitPane } from '../../components/ui/ResizableSplitPane';
-import { ToolHeader } from '../../components/ui/ToolHeader';
 import { useTheme } from '../../core/context/ThemeContext';
 import { useKeyboardShortcut } from '../../core/hooks/useKeyboardShortcut';
 import { useLocalStorage } from '../../core/hooks/useLocalStorage';
@@ -352,38 +351,7 @@ export function ApiTesterTool({ routeParam: initialShareId }: ToolComponentProps
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
-      <ToolHeader
-        icon={Send}
-        title="API Tester"
-        description="Send HTTP requests via serverless proxy and inspect responses."
-        actions={
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setShareModalOpen(true)}
-              disabled={!url.trim()}
-              title={url.trim() ? 'Share this request via shortlink' : 'Enter a URL to share'}
-              className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 cursor-pointer"
-            >
-              <Share2 className="h-3.5 w-3.5" />
-              <span>Share</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowHistory((prev) => !prev)}
-              className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
-                showHistory
-                  ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
-                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
-              }`}
-            >
-              <History className="h-3.5 w-3.5" />
-              <span>History ({history.length})</span>
-            </button>
-            {curlCommand && <CopyButton value={curlCommand} label="Copy cURL" />}
-          </div>
-        }
-      />
+      <h1 className="sr-only">API Tester</h1>
 
       {/* Share Loading / Banner */}
       {(shareLoading || shareError || loadedShare) && (
@@ -480,6 +448,32 @@ export function ApiTesterTool({ routeParam: initialShareId }: ToolComponentProps
               Send
             </button>
           )}
+
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setShareModalOpen(true)}
+              disabled={!url.trim()}
+              title={url.trim() ? 'Share this request via shortlink' : 'Enter a URL to share'}
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 cursor-pointer"
+            >
+              <Share2 className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Share</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowHistory((prev) => !prev)}
+              className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors cursor-pointer ${
+                showHistory
+                  ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
+              }`}
+            >
+              <History className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">History ({history.length})</span>
+            </button>
+            {curlCommand && <CopyButton value={curlCommand} label="Copy cURL" />}
+          </div>
         </div>
         {curlNotice && (
           <p className="mt-1.5 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+  <defs>
+    <linearGradient id="dt-mark-slash-dark" x1="35" y1="20.5" x2="29" y2="43.5" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34D399" />
+      <stop offset="100%" stop-color="#38BDF8" />
+    </linearGradient>
+  </defs>
+  <path
+    d="M 23.5 15 H 20.5 C 18.015 15 16 17.015 16 19.5 V 26.5 C 16 29.25 14.25 31 11.5 32 C 14.25 33 16 34.75 16 37.5 V 44.5 C 16 46.985 18.015 49 20.5 49 H 23.5"
+    stroke="#F8FAFC"
+    stroke-width="4.75"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M 40.5 15 H 43.5 C 45.985 15 48 17.015 48 19.5 V 26.5 C 48 29.25 49.75 31 52.5 32 C 49.75 33 48 34.75 48 37.5 V 44.5 C 48 46.985 45.985 49 43.5 49 H 40.5"
+    stroke="#F8FAFC"
+    stroke-width="4.75"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M 35 20.5 L 29 43.5"
+    stroke="url(#dt-mark-slash-dark)"
+    stroke-width="4.75"
+    stroke-linecap="round"
+  />
+</svg>

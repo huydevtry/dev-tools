@@ -1,5 +1,5 @@
 import { lazy, type ComponentType } from 'react';
-import { Binary, Braces, FileCode2, Fingerprint, KeyRound, Package, Send, Type } from 'lucide-react';
+import { Binary, Braces, Database, FileCode2, Fingerprint, KeyRound, Package, Send, Type } from 'lucide-react';
 import type {
   ToolCategoryId,
   ToolCategoryMeta,
@@ -18,6 +18,7 @@ const TOOL_LOADERS: Record<string, () => Promise<ToolModule>> = {
   'character-counter': () => import('./character-counter'),
   'markdown-preview': () => import('./markdown-preview'),
   'php-serialize': () => import('./php-serialize'),
+  'sql-table': () => import('./sql-table'),
 };
 
 const prefetchedTools = new Set<string>();
@@ -154,6 +155,32 @@ export const TOOLS: ToolDefinition[] = [
     icon: Package,
     badge: 'new',
     component: lazy(TOOL_LOADERS['php-serialize']),
+  },
+  {
+    id: 'sql-table',
+    name: 'SQL Table Viewer & Playground',
+    shortName: 'SQL Table',
+    description:
+      'Run CREATE TABLE, INSERT, and SELECT queries in-browser (SQLite WASM with MySQL & PostgreSQL compatibility), inspect schema, edit rows inline, and export.',
+    category: 'data',
+    keywords: [
+      'sql',
+      'table',
+      'sqlite',
+      'mysql',
+      'postgres',
+      'postgresql',
+      'ddl',
+      'create table',
+      'insert',
+      'select',
+      'schema',
+      'query',
+      'csv',
+    ],
+    icon: Database,
+    badge: 'new',
+    component: lazy(TOOL_LOADERS['sql-table']),
   },
 ];
 

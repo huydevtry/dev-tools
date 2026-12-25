@@ -204,6 +204,30 @@ export const TOOL_SEO_ENTRIES: Record<string, ToolSeoEntry> = {
       '100% Client-Side Processing with Instant Error Diagnostics',
     ],
   },
+  'sql-table': {
+    id: 'sql-table',
+    name: 'SQL Table Viewer & Playground',
+    title: 'SQL to Table Viewer & Playground — Run CREATE TABLE, INSERT & SELECT Online | DevTools',
+    description:
+      'Paste MySQL, PostgreSQL, or SQLite SQL to create tables and inspect data & schema 100% in-browser. Supports SELECT queries, inline row editing, and CSV/JSON/Markdown export.',
+    keywords: [
+      'sql to table',
+      'sql table viewer',
+      'online sql playground',
+      'create table visualizer',
+      'mysql ddl viewer',
+      'sqlite wasm browser',
+      'sql insert to table',
+      'sql schema viewer',
+    ],
+    features: [
+      'In-Browser SQLite WASM Execution with MySQL & PostgreSQL Compatibility',
+      'Interactive Data Table with Search, Sorting, Pagination & Quick Query Bar',
+      'Detailed Schema Inspector (Types, PK/FK, Unique, Auto-Increment, Indexes & Comments)',
+      'Inline Cell Editing, Add/Delete Rows & Automatic SQL Statement Generation',
+      'Export Data & Schema to CSV, JSON, Markdown Table, and INSERT SQL',
+    ],
+  },
 };
 
 export const HOME_SEO: SeoMetaConfig = {

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import {
   Bold,
   CheckSquare,
@@ -36,6 +37,7 @@ interface MarkdownToolbarProps {
   onViewModeChange: (mode: MarkdownViewMode) => void;
   onFormat: (action: MarkdownFormatAction) => void;
   onApplyTemplate: (content: string) => void;
+  actions?: ReactNode;
 }
 
 const FORMAT_BUTTONS: Array<{
@@ -62,6 +64,7 @@ export function MarkdownToolbar({
   onViewModeChange,
   onFormat,
   onApplyTemplate,
+  actions,
 }: MarkdownToolbarProps) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50/80 px-3 py-1.5 print:hidden dark:border-slate-800 dark:bg-slate-900/70">
@@ -106,32 +109,35 @@ export function MarkdownToolbar({
         </select>
       </div>
 
-      {/* View Mode Switcher */}
-      <div className="inline-flex items-center rounded-lg border border-slate-200 bg-white p-0.5 dark:border-slate-700 dark:bg-slate-800">
-        {(
-          [
-            { id: 'split', label: 'Split', icon: Columns2 },
-            { id: 'editor', label: 'Editor', icon: PenLine },
-            { id: 'preview', label: 'Preview', icon: Eye },
-          ] as const
-        ).map(({ id, label, icon: Icon }) => {
-          const active = viewMode === id;
-          return (
-            <button
-              key={id}
-              type="button"
-              onClick={() => onViewModeChange(id)}
-              className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors ${
-                active
-                  ? 'bg-emerald-500/15 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300'
-                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
-              }`}
-            >
-              <Icon className="h-3.5 w-3.5" />
-              <span>{label}</span>
-            </button>
-          );
-        })}
+      {/* Right side: View Mode Switcher & Actions */}
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="inline-flex items-center rounded-lg border border-slate-200 bg-white p-0.5 dark:border-slate-700 dark:bg-slate-800">
+          {(
+            [
+              { id: 'split', label: 'Split', icon: Columns2 },
+              { id: 'editor', label: 'Editor', icon: PenLine },
+              { id: 'preview', label: 'Preview', icon: Eye },
+            ] as const
+          ).map(({ id, label, icon: Icon }) => {
+            const active = viewMode === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => onViewModeChange(id)}
+                className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors ${
+                  active
+                    ? 'bg-emerald-500/15 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5" />
+                <span>{label}</span>
+              </button>
+            );
+          })}
+        </div>
+        {actions}
       </div>
     </div>
   );

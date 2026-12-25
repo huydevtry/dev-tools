@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DevTools — Brand Identity &amp; SVG Logo Kit</title>
+  <style>
+    :root {
+      --bg: #020617;
+      --card: #0f172a;
+      --border: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --emerald: #10b981;
+      --emerald-light: #34d399;
+      --sky: #38bdf8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    .container { max-width: 1120px; margin: 0 auto; padding: 32px 20px 64px; }
+    .header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end;
+      gap: 16px; padding-bottom: 24px; border-bottom: 1px solid var(--border); margin-bottom: 32px;
+    }
+    .pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 500;
+      background: var(--card); border: 1px solid var(--border); color: var(--muted);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--emerald); }
+    h1 { margin: 10px 0 6px; font-size: 28px; letter-spacing: -0.02em; }
+    h2 { margin: 0 0 14px; font-size: 18px; letter-spacing: -0.01em; }
+    .sub { color: var(--muted); font-size: 14px; max-width: 680px; margin: 0; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .section { margin-top: 36px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      overflow: hidden; display: flex; flex-direction: column;
+    }
+    .stage {
+      min-height: 150px; display: flex; align-items: center; justify-content: center;
+      padding: 24px; border-bottom: 1px solid var(--border);
+    }
+    .stage.light { background: #ffffff; border-bottom-color: #e2e8f0; }
+    .stage.soft-light { background: #f8fafc; border-bottom-color: #e2e8f0; }
+    .stage.dark { background: #020617; }
+    .stage.soft-dark { background: #0f172a; }
+    .stage.checker-light {
+      background-color: #f8fafc;
+      background-image:
+        linear-gradient(45deg, #e2e8f0 25%, transparent 25%),
+        linear-gradient(-45deg, #e2e8f0 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #e2e8f0 75%),
+        linear-gradient(-45deg, transparent 75%, #e2e8f0 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+      border-bottom-color: #e2e8f0;
+    }
+    .stage.checker-dark {
+      background-color: #020617;
+      background-image:
+        linear-gradient(45deg, #0f172a 25%, transparent 25%),
+        linear-gradient(-45deg, #0f172a 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #0f172a 75%),
+        linear-gradient(-45deg, transparent 75%, #0f172a 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+    }
+    .meta {
+      padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .meta-title { font-size: 14px; font-weight: 600; }
+    .meta-sub { font-size: 12px; color: var(--muted); }
+    .actions { display: flex; gap: 6px; shrink: 0; }
+    button {
+      font-family: inherit; font-size: 12px; font-weight: 500;
+      padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text); cursor: pointer;
+    }
+    button:hover { border-color: var(--emerald); }
+    button.primary { background: var(--emerald); border-color: var(--emerald); color: #022c22; font-weight: 600; }
+    .inspector {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 20px;
+    }
+    .inspector-bar {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 12px; padding-bottom: 16px; border-bottom: 1px solid var(--border); margin-bottom: 16px;
+    }
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 12px; }
+    .inspector-body { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
+    @media (max-width: 768px) { .inspector-body { grid-template-columns: 1fr; } }
+    .inspector-stage {
+      min-height: 210px; border-radius: 12px; border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center; background: #020617;
+    }
+    .info-box {
+      padding: 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg);
+      font-size: 12px; color: var(--muted);
+    }
+    .info-box strong { color: var(--text); }
+    .scales { display: flex; align-items: flex-end; gap: 16px; margin-top: 10px; }
+    .scale-item { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; }
+    .palette-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+    .swatch {
+      border: 1px solid var(--border); border-radius: 10px; background: var(--card);
+      overflow: hidden; text-align: left; padding: 0;
+    }
+    .swatch-color { height: 52px; width: 100%; border-bottom: 1px solid var(--border); }
+    .swatch-meta { padding: 10px 12px; }
+    .toast {
+      position: fixed; right: 16px; bottom: 16px; padding: 8px 14px; border-radius: 8px;
+      background: var(--emerald); color: #022c22; font-size: 12px; font-weight: 600;
+      opacity: 0; transition: opacity 0.18s; pointer-events: none;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div>
+        <span class="pill"><span class="dot"></span> Brand Identity System · Minimalist &amp; Modern</span>
+        <h1>DevTools — Bộ Nhận Diện Thương Hiệu</h1>
+        <p class="sub">
+          Hệ thống logo SVG cho <span class="mono">prodevkit.app</span> lấy cảm hứng từ cấu trúc <span class="mono" style="color:#34d399">{ / }</span> — kết hợp ngoặc dữ liệu JSON/Code và đường dẫn endpoint hiện đại.
+        </p>
+      </div>
+      <div class="mono" style="font-size:12px; color:var(--muted);">11 SVG Assets · Light &amp; Dark</div>
+    </div>
+
+    <!-- Inspector -->
+    <div class="inspector">
+      <div class="inspector-bar">
+        <div>
+          <div style="font-size:15px; font-weight:600;">Kiểm tra tỷ lệ &amp; lưới dựng (Optical &amp; Grid Inspector)</div>
+          <div style="font-size:12px; color:var(--muted);">Kiểm tra độ sắc nét từ Favicon (16px) đến Hero Icon (128px).</div>
+        </div>
+        <div class="controls">
+          <label>Size: <span id="size-readout" class="mono">72px</span>
+            <input id="size-slider" type="range" min="16" max="128" step="4" value="72" />
+          </label>
+          <button id="toggle-grid" type="button">Lưới 64×64: Bật</button>
+          <button type="button" data-surface="dark">Dark</button>
+          <button type="button" data-surface="light">Light</button>
+          <button type="button" data-surface="brand">Brand</button>
+        </div>
+      </div>
+      <div class="inspector-body">
+        <div id="inspector-stage" class="inspector-stage">
+          <div id="inspector-icon" style="position:relative; display:flex; align-items:center; justify-content:center;"></div>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:12px;">
+          <div class="info-box">
+            <strong>Cấu trúc lưới 64×64</strong><br />
+            • Squircle <span class="mono">rx=15</span> (tỷ lệ bo góc 25%).<br />
+            • Độ dày nét <span class="mono">4.75px</span> đồng nhất, bo đầu nét.<br />
+            • Khoảng thở an toàn <span class="mono">&gt; 3.2px</span> giữa <span class="mono">{ }</span> và <span class="mono">/</span>.
+          </div>
+          <div class="info-box">
+            <strong>Hiển thị đa kích thước</strong>
+            <div class="scales">
+              <div class="scale-item"><div id="scale-16"></div><span class="mono">16</span></div>
+              <div class="scale-item"><div id="scale-24"></div><span class="mono">24</span></div>
+              <div class="scale-item"><div id="scale-32"></div><span class="mono">32</span></div>
+              <div class="scale-item"><div id="scale-48"></div><span class="mono">48</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>1. Logo Chính (Full Lockups — Ngang &amp; Dọc)</h2>
+      <div id="full-grid" class="grid-2"></div>
+    </div>
+
+    <div class="section">
+      <h2>2. Icon Ứng Dụng &amp; Biểu Tượng Rút Gọn (App Icons, Marks &amp; Favicon)</h2>
+      <div id="mark-grid" class="grid-3"></div>
+    </div>
+
+    <div class="section">
+      <h2>3. Bảng Màu Thương Hiệu (Nhấn để sao chép)</h2>
+      <div id="palette-grid" class="palette-grid"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast">Đã sao chép!</div>
+
+  <script>
+    const ASSETS = [
+      { group: 'full', file: 'devtools-logo-light.svg', title: 'Horizontal Logo — Light', sub: 'Header / Landing / Tài liệu nền sáng', stage: 'light', w: 230 },
+      { group: 'full', file: 'devtools-logo-dark.svg', title: 'Horizontal Logo — Dark', sub: 'Header / Landing / README nền tối', stage: 'dark', w: 230 },
+      { group: 'full', file: 'devtools-logo-stacked-light.svg', title: 'Stacked Logo — Light', sub: 'Bố cục dọc · Splash / Poster sáng', stage: 'soft-light', w: 155 },
+      { group: 'full', file: 'devtools-logo-stacked-dark.svg', title: 'Stacked Logo — Dark', sub: 'Bố cục dọc · Dark Hero / Banner', stage: 'soft-dark', w: 155 },
+      { group: 'mark', file: 'devtools-icon-light.svg', title: 'App Icon — Light', sub: '64×64 Squircle · Nền sáng', stage: 'checker-light', w: 68 },
+      { group: 'mark', file: 'devtools-icon-dark.svg', title: 'App Icon — Dark', sub: '64×64 Squircle · Nền tối', stage: 'checker-dark', w: 68 },
+      { group: 'mark', file: 'devtools-icon-brand.svg', title: 'App Icon — Emerald Brand', sub: 'PWA / GitHub / Avatar', stage: 'checker-light', w: 68 },
+      { group: 'mark', file: 'devtools-mark-light.svg', title: 'Standalone Mark — Light', sub: 'Biểu tượng { / } trần · Nền sáng', stage: 'light', w: 64 },
+      { group: 'mark', file: 'devtools-mark-dark.svg', title: 'Standalone Mark — Dark', sub: 'Biểu tượng { / } trần · Nền tối', stage: 'dark', w: 64 },
+      { group: 'mark', file: 'devtools-mark-mono.svg', title: 'Monochrome (currentColor)', sub: 'Tự đổi màu CSS · Watermark / In ấn', stage: 'soft-light', w: 64 },
+      { group: 'mark', file: 'devtools-favicon.svg', title: 'Favicon (32×32)', sub: 'Tối ưu độ dày nét cho tab trình duyệt', stage: 'checker-dark', w: 48 }
+    ];
+
+    const PALETTE = [
+      { name: 'Emerald Primary', hex: '#10B981', role: 'Brand / Light Accent' },
+      { name: 'Emerald Glow', hex: '#34D399', role: 'Dark Primary Accent' },
+      { name: 'Sky Accent', hex: '#38BDF8', role: 'Gradient Secondary' },
+      { name: 'Obsidian Ink', hex: '#0F172A', role: 'Light Text / Dark Card' },
+      { name: 'Deep Canvas', hex: '#020617', role: 'Dark Background' },
+      { name: 'Pure Mist', hex: '#F8FAFC', role: 'Dark Text / Light Surface' }
+    ];
+
+    const svgCache = {};
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(window.__t);
+      window.__t = setTimeout(() => el.classList.remove('show'), 1800);
+    }
+
+    async function loadSvg(file) {
+      if (svgCache[file]) return svgCache[file];
+      const res = await fetch(`./${file}`);
+      const txt = await res.text();
+      svgCache[file] = txt;
+      return txt;
+    }
+
+    function renderGrid() {
+      const full = document.getElementById('full-grid');
+      const mark = document.getElementById('mark-grid');
+      ASSETS.forEach((a) => {
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `
+          <div class="stage ${a.stage}">
+            <img src="./${a.file}" alt="${a.title}" style="width:${a.w}px; max-width:100%; height:auto;" />
+          </div>
+          <div class="meta">
+            <div>
+              <div class="meta-title">${a.title}</div>
+              <div class="meta-sub">${a.sub}</div>
+            </div>
+            <div class="actions">
+              <button type="button" class="copy-btn">Copy SVG</button>
+              <a href="./${a.file}" download="${a.file}" style="text-decoration:none;"><button type="button" class="primary">.SVG</button></a>
+            </div>
+          </div>
+        `;
+        card.querySelector('.copy-btn').addEventListener('click', async () => {
+          try {
+            const svg = await loadSvg(a.file);
+            await navigator.clipboard.writeText(svg);
+            toast(`Đã copy ${a.file}`);
+          } catch {
+            toast('Mở qua local server (vite) để copy trực tiếp SVG');
+          }
+        });
+        (a.group === 'full' ? full : mark).appendChild(card);
+      });
+    }
+
+    function renderPalette() {
+      const grid = document.getElementById('palette-grid');
+      PALETTE.forEach((c) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'swatch';
+        btn.innerHTML = `
+          <div class="swatch-color" style="background:${c.hex}"></div>
+          <div class="swatch-meta">
+            <div style="font-size:13px; font-weight:600;">${c.name}</div>
+            <div class="mono" style="font-size:12px; color:#34d399;">${c.hex}</div>
+            <div style="font-size:11px; color:var(--muted);">${c.role}</div>
+          </div>
+        `;
+        btn.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(c.hex);
+            toast(`Đã copy ${c.hex}`);
+          } catch {}
+        });
+        grid.appendChild(btn);
+      });
+    }
+
+    let size = 72, gridOn = true, surface = 'dark';
+    function updateInspector() {
+      const stage = document.getElementById('inspector-stage');
+      const wrap = document.getElementById('inspector-icon');
+      const file = surface === 'light' ? 'devtools-icon-light.svg' : surface === 'brand' ? 'devtools-icon-brand.svg' : 'devtools-icon-dark.svg';
+      stage.style.background = surface === 'light' ? '#f8fafc' : surface === 'brand' ? '#0f172a' : '#020617';
+      wrap.style.width = `${size}px`;
+      wrap.style.height = `${size}px`;
+      wrap.innerHTML = `<img src="./${file}" alt="Inspector" style="width:100%; height:100%;" />` + (gridOn ? `
+        <svg viewBox="0 0 64 64" style="position:absolute; inset:0; width:100%; height:100%; pointer-events:none;" fill="none">
+          <rect x="0.5" y="0.5" width="63" height="63" stroke="#38BDF8" stroke-opacity="0.35" stroke-dasharray="2 2" />
+          <rect x="8" y="8" width="48" height="48" stroke="#10B981" stroke-opacity="0.35" stroke-dasharray="2 2" />
+          <line x1="32" y1="0" x2="32" y2="64" stroke="#38BDF8" stroke-opacity="0.25" />
+          <line x1="0" y1="32" x2="64" y2="32" stroke="#38BDF8" stroke-opacity="0.25" />
+        </svg>` : '');
+      [16, 24, 32, 48].forEach((s) => {
+        document.getElementById(`scale-${s}`).innerHTML = `<img src="./${file}" alt="${s}px" style="width:${s}px; height:${s}px;" />`;
+      });
+    }
+
+    document.getElementById('size-slider').addEventListener('input', (e) => {
+      size = Number(e.target.value);
+      document.getElementById('size-readout').textContent = `${size}px`;
+      updateInspector();
+    });
+    document.getElementById('toggle-grid').addEventListener('click', (e) => {
+      gridOn = !gridOn;
+      e.target.textContent = `Lưới 64×64: ${gridOn ? 'Bật' : 'Tắt'}`;
+      updateInspector();
+    });
+    document.querySelectorAll('[data-surface]').forEach((b) => {
+      b.addEventListener('click', () => {
+        surface = b.dataset.surface;
+        updateInspector();
+      });
+    });
+
+    renderGrid();
+    renderPalette();
+    updateInspector();
+  </script>
+</body>
+</html>

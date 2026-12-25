@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   ArrowLeftRight,
-  Binary,
   Download,
   File as FileIcon,
   FileText,
@@ -13,7 +12,6 @@ import {
 import { CopyButton } from '../../components/ui/CopyButton';
 import { OpenInJsonViewerButton } from '../../components/ui/OpenInJsonViewerButton';
 import { ResizableSplitPane } from '../../components/ui/ResizableSplitPane';
-import { ToolHeader } from '../../components/ui/ToolHeader';
 import type { ToolComponentProps } from '../../core/types/tool';
 import {
   BASE64_PREVIEW_CHAR_LIMIT,
@@ -247,81 +245,76 @@ export function Base64UrlTool(_props: ToolComponentProps) {
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
-      <ToolHeader
-        icon={Binary}
-        title="Base64 & URL Encoder / Decoder"
-        description="UTF-8 safe Text, URL component, and File / Image Base64 encoding & decoding (max 10 MB)."
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            {/* Input Mode Toggle */}
-            <div className="inline-flex rounded-md border border-slate-200 bg-slate-50 p-0.5 dark:border-slate-700 dark:bg-slate-800">
+      <h1 className="sr-only">Base64 &amp; URL Encoder / Decoder</h1>
+
+      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 bg-white px-4 py-2 dark:border-slate-800 dark:bg-slate-900">
+        {/* Input Mode Toggle */}
+        <div className="inline-flex rounded-md border border-slate-200 bg-slate-50 p-0.5 dark:border-slate-700 dark:bg-slate-800">
+          <button
+            type="button"
+            onClick={() => handleModeSwitch('text')}
+            className={`inline-flex items-center gap-1 rounded px-2.5 py-1 text-xs font-medium cursor-pointer ${
+              inputMode === 'text'
+                ? 'bg-emerald-600 text-white'
+                : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
+            }`}
+          >
+            <FileText className="h-3 w-3" />
+            <span>Text</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => handleModeSwitch('file')}
+            className={`inline-flex items-center gap-1 rounded px-2.5 py-1 text-xs font-medium cursor-pointer ${
+              inputMode === 'file'
+                ? 'bg-emerald-600 text-white'
+                : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
+            }`}
+          >
+            <ImageIcon className="h-3 w-3" />
+            <span>File / Image</span>
+          </button>
+        </div>
+
+        {inputMode === 'text' && (
+          <div className="inline-flex rounded-md border border-slate-200 bg-slate-50 p-0.5 dark:border-slate-700 dark:bg-slate-800">
+            {(['base64', 'base64url', 'url'] as CodecKind[]).map((item) => (
               <button
+                key={item}
                 type="button"
-                onClick={() => handleModeSwitch('text')}
-                className={`inline-flex items-center gap-1 rounded px-2.5 py-1 text-xs font-medium cursor-pointer ${
-                  inputMode === 'text'
+                onClick={() => handleCodecSelect(item)}
+                className={`rounded px-2.5 py-1 text-xs font-medium uppercase cursor-pointer ${
+                  codec === item
                     ? 'bg-emerald-600 text-white'
                     : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
                 }`}
               >
-                <FileText className="h-3 w-3" />
-                <span>Text</span>
+                {item}
               </button>
-              <button
-                type="button"
-                onClick={() => handleModeSwitch('file')}
-                className={`inline-flex items-center gap-1 rounded px-2.5 py-1 text-xs font-medium cursor-pointer ${
-                  inputMode === 'file'
-                    ? 'bg-emerald-600 text-white'
-                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
-                }`}
-              >
-                <ImageIcon className="h-3 w-3" />
-                <span>File / Image</span>
-              </button>
-            </div>
-
-            {inputMode === 'text' && (
-              <div className="inline-flex rounded-md border border-slate-200 bg-slate-50 p-0.5 dark:border-slate-700 dark:bg-slate-800">
-                {(['base64', 'base64url', 'url'] as CodecKind[]).map((item) => (
-                  <button
-                    key={item}
-                    type="button"
-                    onClick={() => handleCodecSelect(item)}
-                    className={`rounded px-2.5 py-1 text-xs font-medium uppercase cursor-pointer ${
-                      codec === item
-                        ? 'bg-emerald-600 text-white'
-                        : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
-                    }`}
-                  >
-                    {item}
-                  </button>
-                ))}
-              </div>
-            )}
-
-            <div className="inline-flex rounded-md border border-slate-200 bg-slate-50 p-0.5 dark:border-slate-700 dark:bg-slate-800">
-              {(['encode', 'decode'] as Direction[]).map((dir) => (
-                <button
-                  key={dir}
-                  type="button"
-                  onClick={() => {
-                    setDirection(dir);
-                    setFileError(null);
-                  }}
-                  className={`rounded px-2.5 py-1 text-xs font-medium capitalize cursor-pointer ${
-                    direction === dir
-                      ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900'
-                      : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
-                  }`}
-                >
-                  {dir}
-                </button>
-              ))}
-            </div>
+            ))}
           </div>
-        }
-      />
+        )}
+
+        <div className="inline-flex rounded-md border border-slate-200 bg-slate-50 p-0.5 dark:border-slate-700 dark:bg-slate-800">
+          {(['encode', 'decode'] as Direction[]).map((dir) => (
+            <button
+              key={dir}
+              type="button"
+              onClick={() => {
+                setDirection(dir);
+                setFileError(null);
+              }}
+              className={`rounded px-2.5 py-1 text-xs font-medium capitalize cursor-pointer ${
+                direction === dir
+                  ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900'
+                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
+              }`}
+            >
+              {dir}
+            </button>
+          ))}
+        </div>
+      </div>
 
       {inputMode === 'text' ? (
         <ResizableSplitPane

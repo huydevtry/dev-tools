@@ -1,7 +1,5 @@
 import { useState } from 'react';
-import { Sparkles } from 'lucide-react';
 import { CopyButton } from '../../components/ui/CopyButton';
-import { ToolHeader } from '../../components/ui/ToolHeader';
 import type { ToolComponentProps } from '../../core/types/tool';
 
 /**
@@ -15,12 +13,11 @@ export function TemplateTool(_props: ToolComponentProps) {
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
-      <ToolHeader
-        icon={Sparkles}
-        title="Tool Template"
-        description="Reference template for building new DevTools modules."
-        actions={<CopyButton value={input} />}
-      />
+      <h1 className="sr-only">Tool Template</h1>
+
+      <div className="flex items-center justify-end gap-2 border-b border-slate-200 bg-white px-3 py-1.5 dark:border-slate-800 dark:bg-slate-900">
+        <CopyButton value={input} />
+      </div>
 
       <div className="flex-1 overflow-y-auto p-4">
         <textarea
