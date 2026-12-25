@@ -1,0 +1,25 @@
+{
+  // Example Cloudflare Workers configuration for self-hosting DevKit.
+  // Copy this file to `wrangler.jsonc` and replace the KV namespace ID below.
+  // Create a KV namespace with: `npx wrangler kv namespace create SHARED_JSON`
+  "name": "devkit",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": [
+      "/api/*",
+      "/s/*",
+      "/m/*",
+      "/r/*"
+    ]
+  },
+  "kv_namespaces": [
+    {
+      "binding": "SHARED_JSON",
+      "id": "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+    }
+  ]
+}

@@ -1,7 +1,28 @@
 {
-  "name": "json-view",
+  "name": "devkit",
   "private": true,
   "version": "1.0.0",
+  "description": "Fast, privacy-first online developer toolkit (JSON, SQLite WASM, API Tester, JWT, Base64, Hash, Markdown, PHP Serialize, Timestamp).",
+  "license": "MIT",
+  "homepage": "https://prodevkit.app",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/huydevtry/dev-tools.git"
+  },
+  "bugs": {
+    "url": "https://github.com/huydevtry/dev-tools/issues"
+  },
+  "keywords": [
+    "developer-tools",
+    "devtools",
+    "json-viewer",
+    "jwt-debugger",
+    "api-tester",
+    "sqlite-wasm",
+    "base64",
+    "markdown",
+    "cloudflare-workers"
+  ],
   "type": "module",
   "scripts": {
     "dev": "vite",
