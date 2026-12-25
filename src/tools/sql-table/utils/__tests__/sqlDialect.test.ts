@@ -87,4 +87,32 @@ describe('sqlDialect', () => {
     expect(meta.columns['id'].autoIncrement).toBe(true);
     expect(meta.columns['hired_on'].comment).toBe('Hire date');
   });
+
+  it('auto-creates table when INSERT INTO has no CREATE TABLE (without column names)', () => {
+    const sql = `
+      INSERT INTO api_response_keys VALUES (1, 'status', 'ok'), (2, 'code', '200');
+      INSERT INTO api_response_keys VALUES (3, 'message', NULL);
+    `;
+    const res = normalizeSqlForSqlite(sql);
+    expect(res.statements).toHaveLength(3); // 1 auto-CREATE + 2 INSERTs
+    expect(res.statements[0].sql).toBe(
+      'CREATE TABLE IF NOT EXISTS "api_response_keys" ("col_1", "col_2", "col_3")',
+    );
+    expect(res.metadataByTable['api_response_keys'].autoCreated).toBe(true);
+    expect(res.metadataByTable['api_response_keys'].inferredColumns).toBe(true);
+  });
+
+  it('auto-creates table with explicit columns when INSERT INTO specifies column list', () => {
+    const sql = `
+      INSERT INTO mydb.api_response_keys (id, key_name, sample_val) VALUES (1, 'status', 'ok');
+    `;
+    const res = normalizeSqlForSqlite(sql);
+    expect(res.statements).toHaveLength(2);
+    expect(res.statements[0].sql).toBe(
+      'CREATE TABLE IF NOT EXISTS "api_response_keys" ("id", "key_name", "sample_val")',
+    );
+    expect(res.statements[1].sql).toContain('INSERT INTO api_response_keys');
+    expect(res.metadataByTable['api_response_keys'].autoCreated).toBe(true);
+    expect(res.metadataByTable['api_response_keys'].inferredColumns).toBe(false);
+  });
 });

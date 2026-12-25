@@ -19,6 +19,11 @@ export function SchemaTableView({ table }: SchemaTableViewProps) {
           <span className="rounded bg-slate-200/80 px-1.5 py-0.5 text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
             {table.columns.length} columns
           </span>
+          {table.autoCreated && (
+            <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-medium text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+              Auto-created from INSERT
+            </span>
+          )}
           {table.engine && (
             <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[11px] font-medium text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
               ENGINE={table.engine}

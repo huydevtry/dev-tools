@@ -465,6 +465,8 @@ export class SqlSession {
         comment: tableMeta?.comment,
         engine: tableMeta?.engine,
         hasRowId,
+        autoCreated: Boolean(tableMeta?.autoCreated),
+        inferredColumns: Boolean(tableMeta?.inferredColumns),
       });
     }
 

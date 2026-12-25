@@ -1,5 +1,5 @@
 import { lazy, type ComponentType } from 'react';
-import { Binary, Braces, Database, FileCode2, Fingerprint, KeyRound, Package, Send, Type } from 'lucide-react';
+import { Binary, Braces, Clock, Database, FileCode2, Fingerprint, KeyRound, Package, Send, Type } from 'lucide-react';
 import type {
   ToolCategoryId,
   ToolCategoryMeta,
@@ -19,6 +19,7 @@ const TOOL_LOADERS: Record<string, () => Promise<ToolModule>> = {
   'markdown-preview': () => import('./markdown-preview'),
   'php-serialize': () => import('./php-serialize'),
   'sql-table': () => import('./sql-table'),
+  'timestamp-converter': () => import('./timestamp-converter'),
 };
 
 const prefetchedTools = new Set<string>();
@@ -181,6 +182,31 @@ export const TOOLS: ToolDefinition[] = [
     icon: Database,
     badge: 'new',
     component: lazy(TOOL_LOADERS['sql-table']),
+  },
+  {
+    id: 'timestamp-converter',
+    name: 'Epoch & Unix Timestamp',
+    shortName: 'Timestamp',
+    description:
+      'Convert Unix epoch timestamps (s, ms, µs, ns) to human-readable dates and parse ISO 8601, RFC 3339/5322/9557, or relative dates across IANA timezones.',
+    category: 'data',
+    keywords: [
+      'epoch',
+      'unix',
+      'timestamp',
+      'date',
+      'time',
+      'converter',
+      'iso8601',
+      'rfc3339',
+      'rfc9557',
+      'http-date',
+      'utc',
+      'timezone',
+    ],
+    icon: Clock,
+    badge: 'new',
+    component: lazy(TOOL_LOADERS['timestamp-converter']),
   },
 ];
 

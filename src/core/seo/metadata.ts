@@ -228,6 +228,30 @@ export const TOOL_SEO_ENTRIES: Record<string, ToolSeoEntry> = {
       'Export Data & Schema to CSV, JSON, Markdown Table, and INSERT SQL',
     ],
   },
+  'timestamp-converter': {
+    id: 'timestamp-converter',
+    name: 'Epoch & Unix Timestamp Converter',
+    title: 'Epoch & Unix Timestamp Converter — Seconds, Milliseconds, ISO 8601 | DevTools',
+    description:
+      'Convert Unix epoch timestamps (seconds, milliseconds, microseconds, nanoseconds) to human-readable dates and parse ISO 8601, RFC 3339, HTTP-date, or relative dates locally.',
+    keywords: [
+      'epoch converter',
+      'unix timestamp converter',
+      'timestamp to date',
+      'date to timestamp',
+      'milliseconds to date',
+      'iso 8601 to epoch',
+      'rfc 3339 converter',
+      'timezone timestamp converter',
+    ],
+    features: [
+      'Live Current Unix Epoch Clock with Pause, Copy & Unit Toggle (s / ms)',
+      'Auto-Detecting Epoch to Date Conversion (Seconds, ms, µs, ns & Pre-1970)',
+      'Structured Date Picker to Epoch with 24h / 12h (AM/PM) & IANA Timezone Support',
+      'Free-Text Date Parser for ISO 8601, RFC 3339/5322/9557, HTTP-date, D-M-Y, M/D/Y & Relative Dates',
+      '100% Client-Side Conversion with Instant Copy for All Output Formats',
+    ],
+  },
 };
 
 export const HOME_SEO: SeoMetaConfig = {

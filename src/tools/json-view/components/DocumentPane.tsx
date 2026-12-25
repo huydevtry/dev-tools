@@ -8,7 +8,6 @@ import {
   Download,
   FoldVertical,
   Loader2,
-  Minimize2,
   Pencil,
   Redo2,
   Share2,
@@ -253,6 +252,7 @@ export const DocumentPane: React.FC<DocumentPaneProps> = ({
             disabled={!parseResult.ok}
             className={iconBtn}
             title="Format JSON (2 spaces)"
+            aria-label="Format JSON (2 spaces)"
           >
             <svg
               viewBox="0 0 16 16"
@@ -264,6 +264,27 @@ export const DocumentPane: React.FC<DocumentPaneProps> = ({
               <rect x="4" y="5" width="8.5" height="2" rx="0.6" />
               <rect x="4" y="8.5" width="7" height="2" rx="0.6" />
               <rect x="1" y="12" width="7" height="2" rx="0.6" />
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => parseResult.ok && pushState(minifyJson(rawText))}
+            disabled={!parseResult.ok}
+            className={iconBtn}
+            title="Compact JSON (remove whitespace)"
+            aria-label="Compact JSON (remove whitespace)"
+          >
+            <svg
+              viewBox="0 0 16 16"
+              fill="currentColor"
+              className="h-3 w-3"
+              aria-hidden="true"
+            >
+              <rect x="1" y="1.5" width="14" height="2" rx="0.6" />
+              <rect x="1" y="5" width="14" height="2" rx="0.6" />
+              <rect x="1" y="8.5" width="14" height="2" rx="0.6" />
+              <rect x="1" y="12" width="10" height="2" rx="0.6" />
             </svg>
           </button>
 
@@ -291,16 +312,6 @@ export const DocumentPane: React.FC<DocumentPaneProps> = ({
             aria-label="Collapse all"
           >
             <FoldVertical className="h-3 w-3" />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => parseResult.ok && pushState(minifyJson(rawText))}
-            disabled={!parseResult.ok}
-            className={iconBtn}
-            title="Minify JSON"
-          >
-            <Minimize2 className="h-3 w-3" />
           </button>
 
           <button

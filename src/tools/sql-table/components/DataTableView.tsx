@@ -267,6 +267,14 @@ export function DataTableView({
             row{rows.length === 1 ? '' : 's'}
             {typeof executionTimeMs === 'number' ? ` · ${executionTimeMs} ms` : ''}
           </span>
+          {tableInfo?.autoCreated && (
+            <span
+              className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium text-amber-800 dark:bg-amber-950/60 dark:text-amber-300"
+              title="Table was automatically created from INSERT statement (no CREATE TABLE found)"
+            >
+              Auto-created
+            </span>
+          )}
         </div>
 
         <div className="flex items-center gap-1.5">
@@ -324,6 +332,7 @@ export function DataTableView({
                 {columns.map((col, idx) => {
                   const isSorted = sort?.colIndex === idx;
                   const meta = columnMeta?.[idx];
+                  const hideColumnName = Boolean(tableInfo?.inferredColumns);
                   return (
                     <th
                       key={`${col}-${idx}`}
@@ -332,14 +341,16 @@ export function DataTableView({
                       <button
                         type="button"
                         onClick={() => handleToggleSort(idx)}
-                        className="group inline-flex items-center gap-1 hover:text-blue-600 dark:hover:text-blue-400"
+                        className="group inline-flex min-h-[16px] w-full items-center gap-1 hover:text-blue-600 dark:hover:text-blue-400"
                         title={
-                          meta
-                            ? `${col} (${meta.originalType || meta.type || 'ANY'}) — Click to sort`
-                            : `Click to sort by ${col}`
+                          hideColumnName
+                            ? `Column ${idx + 1} — Click to sort`
+                            : meta
+                              ? `${col} (${meta.originalType || meta.type || 'ANY'}) — Click to sort`
+                              : `Click to sort by ${col}`
                         }
                       >
-                        <span className="font-mono">{col}</span>
+                        {!hideColumnName && <span className="font-mono">{col}</span>}
                         {meta?.primaryKey ? (
                           <span className="rounded bg-amber-100 px-1 text-[9px] font-bold text-amber-800 dark:bg-amber-950/70 dark:text-amber-300">
                             PK
@@ -352,7 +363,11 @@ export function DataTableView({
                             <ArrowDown className="h-3 w-3 text-blue-600 dark:text-blue-400" />
                           )
                         ) : (
-                          <ArrowUpDown className="h-3 w-3 opacity-0 transition group-hover:opacity-60" />
+                          <ArrowUpDown
+                            className={`h-3 w-3 transition group-hover:opacity-60 ${
+                              hideColumnName ? 'opacity-25' : 'opacity-0'
+                            }`}
+                          />
                         )}
                       </button>
                     </th>

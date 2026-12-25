@@ -111,4 +111,23 @@ describe('SqlSession (sql.js WASM)', () => {
     // Table created before error is still inspected
     expect(res.tables.map((t) => t.name)).toEqual(['good']);
   });
+
+  it('auto-creates table and displays data when SQL only contains INSERT statements without CREATE TABLE', async () => {
+    session = new SqlSession();
+    const res = await session.executeScript(`
+      INSERT INTO api_response_keys VALUES (1, 'user_id', 'integer'), (2, 'email', 'string');
+      INSERT INTO api_response_keys VALUES (3, 'created_at', NULL);
+    `);
+
+    expect(res.error).toBeNull();
+    expect(res.tables).toHaveLength(1);
+    const table = res.tables[0];
+    expect(table.name).toBe('api_response_keys');
+    expect(table.autoCreated).toBe(true);
+    expect(table.inferredColumns).toBe(true);
+    expect(table.columns).toHaveLength(3);
+    expect(table.rowCount).toBe(3);
+    expect(table.rows[0].values).toEqual([1, 'user_id', 'integer']);
+    expect(table.rows[2].values).toEqual([3, 'created_at', null]);
+  });
 });

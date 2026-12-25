@@ -14,6 +14,8 @@ export interface ExtractedColumnMeta {
 export interface ExtractedTableMeta {
   comment?: string;
   engine?: string;
+  autoCreated?: boolean;
+  inferredColumns?: boolean;
   columns: Record<string, ExtractedColumnMeta>;
 }
 
@@ -626,6 +628,44 @@ function normalizeCreateTable(
   return [`${createPrefix} (\n  ${finalParts.join(',\n  ')}\n)`, ...extraIndexStatements];
 }
 
+function parseInsertForAutoCreate(stmt: string): {
+  tableName: string;
+  columns: string[];
+  inferredColumns: boolean;
+} | null {
+  const headerMatch = stmt.match(
+    /^(?:INSERT(?:\s+OR\s+(?:ABORT|FAIL|IGNORE|REPLACE|ROLLBACK))?|REPLACE)\s+INTO\s+(?:(?:`[^`]+`|"[^"]+"|[a-zA-Z_]\w*)\s*\.\s*)?(`[^`]+`|"[^"]+"|\[[^\]]+\]|[a-zA-Z_]\w*)\s*/i,
+  );
+  if (!headerMatch) return null;
+
+  const tableName = unquoteIdentifier(headerMatch[1]);
+  const rest = stmt.slice(headerMatch[0].length).trim();
+
+  // Case 1: Explicit column list: INSERT INTO table (col1, col2, ...) VALUES ...
+  if (rest.startsWith('(')) {
+    const closeIdx = findMatchingParen(rest, 0);
+    if (closeIdx === -1) return null;
+    const cols = splitTopLevelCommas(rest.slice(1, closeIdx))
+      .map((c) => unquoteIdentifier(c))
+      .filter(Boolean);
+    if (cols.length === 0) return null;
+    return { tableName, columns: cols, inferredColumns: false };
+  }
+
+  // Case 2: No column list: INSERT INTO table VALUES (v1, v2, ...)
+  if (/^VALUES\s*\(/i.test(rest)) {
+    const openIdx = rest.indexOf('(');
+    const closeIdx = findMatchingParen(rest, openIdx);
+    if (closeIdx === -1) return null;
+    const values = splitTopLevelCommas(rest.slice(openIdx + 1, closeIdx));
+    if (values.length === 0) return null;
+    const cols = values.map((_, idx) => `col_${idx + 1}`);
+    return { tableName, columns: cols, inferredColumns: true };
+  }
+
+  return null;
+}
+
 /**
  * Normalize a raw SQL script (MySQL / PostgreSQL / SQLite) into SQLite-executable statements
  * while extracting original DDL metadata (comments, original types, engine, auto-increment).
@@ -635,6 +675,7 @@ export function normalizeSqlForSqlite(rawSql: string): NormalizedSqlResult {
   const statements: NormalizedSqlResult['statements'] = [];
   const metadataByTable: Record<string, ExtractedTableMeta> = {};
   const warnings: string[] = [];
+  const definedTables = new Set<string>();
 
   for (const item of split) {
     const trimmed = item.sql.trim();
@@ -678,6 +719,12 @@ export function normalizeSqlForSqlite(rawSql: string): NormalizedSqlResult {
 
     // CREATE TABLE
     if (/^CREATE\s+(?:TEMP(?:ORARY)?\s+)?TABLE\b/i.test(trimmed)) {
+      const tblNameMatch = trimmed.match(
+        /^CREATE\s+(?:TEMP(?:ORARY)?\s+)?TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:(?:`[^`]+`|"[^"]+"|[a-zA-Z_]\w*)\s*\.\s*)?(`[^`]+`|"[^"]+"|\[[^\]]+\]|[a-zA-Z_]\w*)/i,
+      );
+      if (tblNameMatch) {
+        definedTables.add(unquoteIdentifier(tblNameMatch[1]).toLowerCase());
+      }
       const generated = normalizeCreateTable(trimmed, metadataByTable, warnings);
       for (const genSql of generated) {
         statements.push({
@@ -689,13 +736,58 @@ export function normalizeSqlForSqlite(rawSql: string): NormalizedSqlResult {
       continue;
     }
 
+    // Track DROP TABLE so subsequent INSERTs can recreate if needed
+    const dropMatch = trimmed.match(
+      /^DROP\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?:(?:`[^`]+`|"[^"]+"|[a-zA-Z_]\w*)\s*\.\s*)?(`[^`]+`|"[^"]+"|\[[^\]]+\]|[a-zA-Z_]\w*)/i,
+    );
+    if (dropMatch) {
+      definedTables.delete(unquoteIdentifier(dropMatch[1]).toLowerCase());
+    }
+
     // Other statements (INSERT, SELECT, UPDATE, DELETE, CREATE INDEX, ALTER TABLE, WITH, etc.)
     let normalized = normalizeQuotesAndExpressions(trimmed);
+    // Strip schema prefix in INSERT/REPLACE INTO schema.table
+    normalized = normalized.replace(
+      /^((?:INSERT(?:\s+OR\s+(?:ABORT|FAIL|IGNORE|REPLACE|ROLLBACK))?|REPLACE)\s+INTO\s+)(?:`[^`]+`|"[^"]+"|[a-zA-Z_]\w*)\s*\.\s*/i,
+      '$1',
+    );
     // Strip public. schema prefix in DML/DDL
     normalized = normalized.replace(
       /\b(FROM|INTO|JOIN|TABLE|UPDATE)\s+(?:public|"public"|`public`)\s*\.\s*/gi,
       '$1 ',
     );
+
+    // Auto-create table if INSERT/REPLACE targets a table with no CREATE TABLE statement
+    const insertInfo = parseInsertForAutoCreate(normalized);
+    if (insertInfo) {
+      const tKey = insertInfo.tableName.toLowerCase();
+      if (!definedTables.has(tKey)) {
+        definedTables.add(tKey);
+        const quotedTable = `"${insertInfo.tableName.replace(/"/g, '""')}"`;
+        const colDefs = insertInfo.columns
+          .map((c) => `"${c.replace(/"/g, '""')}"`)
+          .join(', ');
+        const autoCreateSql = `CREATE TABLE IF NOT EXISTS ${quotedTable} (${colDefs})`;
+
+        const existingMeta = metadataByTable[tKey] ?? { columns: {} };
+        metadataByTable[tKey] = {
+          ...existingMeta,
+          autoCreated: true,
+          inferredColumns: insertInfo.inferredColumns,
+        };
+
+        const note = insertInfo.inferredColumns
+          ? `Auto-created table "${insertInfo.tableName}" (${insertInfo.columns.length} unnamed columns) from INSERT statement.`
+          : `Auto-created table "${insertInfo.tableName}" (${insertInfo.columns.length} columns) from INSERT statement.`;
+        if (!warnings.includes(note)) warnings.push(note);
+
+        statements.push({
+          sql: autoCreateSql,
+          originalSql: autoCreateSql,
+          startLine: item.startLine,
+        });
+      }
+    }
 
     statements.push({
       sql: normalized,

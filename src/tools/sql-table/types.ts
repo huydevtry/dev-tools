@@ -49,6 +49,8 @@ export interface TableInfo {
   comment?: string;
   engine?: string;
   hasRowId: boolean;
+  autoCreated?: boolean;
+  inferredColumns?: boolean;
 }
 
 export interface QueryResultSet {
